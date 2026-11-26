@@ -37,11 +37,15 @@ El SG-1000 tiene 64 dibujos de sprite de 16x16 (en 0x69C0, comprimidos, a la VRA
 | el enemigo tendido en el suelo | 1 | 1 | 0xB8 |
 | la l&aacute;mpara cayendo | 1 | 2 | 0xBC, 0xC0 |
 | secuencia 4 (patrones 0xC4-0xD0) | 1 | 2 | 0xC4, 0xC8, 0xCC, 0xD0 |
-| el fogonazo del arma | 2 | 1 | 0xE4, 0xE8 |
+| el documento en la mano | 2 | 1 | 0xE4, 0xE8 |
 | secuencias 6 y 7, la misma (patrones 0xD4-0xE0) | 1 | 2 | 0xD4, 0xD8, 0xDC, 0xE0 |
 
 ## Los que se ponen a mano
 
-- **0xE4 y 0xE8**: el fogonazo del arma del agente (`fogonazo`, 0x1E15), seg&uacute;n hacia d&oacute;nde mira.
-- **0xF8**: el destello sobre el agente al recoger un documento (0x4C34).
+- **0xE4 y 0xE8**: el documento que el agente lleva en la mano al salir de una puerta roja (`documento_en_mano`, 0x1E15), seg&uacute;n hacia d&oacute;nde mira.
+- **0xF8**: el 500 que parpadea sobre el agente al recoger un documento (0x4C34).
 - **0xEC, 0xF0, 0xF4 y 0xFC**: el coche del s&oacute;tano (0x4476). Mientras se va, el dibujo 0xEC &mdash;el de la bala&mdash; se sustituye por un trozo del coche (0x4486 a la VRAM 0x1F60) y al acabar se devuelve el de la bala desde su copia en 0x44A6.
+
+## Verlos con tu ROM
+
+Con la ROM en la ra&iacute;z, `make sprites` deja en `docs/sprites/` la hoja de los 64 dibujos y un GIF por cada secuencia de la tabla (`tools/sprites.py`). No se publican: son de Taito.

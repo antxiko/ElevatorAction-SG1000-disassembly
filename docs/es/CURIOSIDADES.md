@@ -35,7 +35,7 @@ teclas distintas.
 ## Veintiún sprites y solo cuatro por línea
 
 El VDP del SG-1000 solo pinta cuatro sprites por línea. El juego usa 21 (el agente, cuatro enemigos, la lámpara,
-siete balas y el fogonazo) y, para que ninguno desaparezca del todo, cada cuadro los copia a la VRAM empezando
+siete balas y el documento con su 500) y, para que ninguno desaparezca del todo, cada cuadro los copia a la VRAM empezando
 siete más allá (`sprites_a_vram`, 0x185A): los que coinciden en una línea se turnan y parpadean.
 
 ## La bala que se convierte en coche

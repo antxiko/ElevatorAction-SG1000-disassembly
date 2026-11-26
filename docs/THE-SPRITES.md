@@ -37,11 +37,15 @@ The SG-1000 has 64 16x16 sprite drawings (at 0x69C0, compressed, to VRAM 0x1800)
 | the enemy lying on the floor | 1 | 1 | 0xB8 |
 | the falling lamp | 1 | 2 | 0xBC, 0xC0 |
 | sequence 4 (patterns 0xC4-0xD0) | 1 | 2 | 0xC4, 0xC8, 0xCC, 0xD0 |
-| the muzzle flash | 2 | 1 | 0xE4, 0xE8 |
+| the document in hand | 2 | 1 | 0xE4, 0xE8 |
 | sequences 6 and 7, the same one (patterns 0xD4-0xE0) | 1 | 2 | 0xD4, 0xD8, 0xDC, 0xE0 |
 
 ## The ones placed by hand
 
-- **0xE4 and 0xE8**: the agent's muzzle flash (`fogonazo`, 0x1E15), depending on which way he faces.
-- **0xF8**: the sparkle above the agent when he picks up a document (0x4C34).
+- **0xE4 and 0xE8**: the document the agent carries when he comes out of a red door (`documento_en_mano`, 0x1E15), depending on which way he faces.
+- **0xF8**: the 500 that flashes above the agent when he picks up a document (0x4C34).
 - **0xEC, 0xF0, 0xF4 and 0xFC**: the car in the basement (0x4476). While it drives off, drawing 0xEC &mdash;the bullet's&mdash; is replaced by a piece of the car (0x4486 to VRAM 0x1F60) and at the end the bullet's is put back from its copy at 0x44A6.
+
+## Seeing them with your ROM
+
+With the ROM at the root, `make sprites` leaves in `docs/sprites/` the sheet of the 64 drawings and a GIF for each sequence in the table (`tools/sprites.py`). They are not published: they are Taito's.

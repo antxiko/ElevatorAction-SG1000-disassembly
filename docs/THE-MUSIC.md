@@ -2,7 +2,7 @@
 
 The sound chip is the SN76489 (port 0x7F): three tone channels and one noise channel. The engine (0x31B4) runs five 28-byte channels: the first three for music and two for effects, which mute the music channel they share while they play. The game asks for a sound by writing its order to 0xC2EF; the death tune (0x82) has priority and almost nothing cuts it. Notes come with duration, tempo, transpose, glide, volume and pitch envelopes, subroutines and repeats (orders 0xE0 to 0xEE).
 
-The music is Taito's and no recordings are published: anyone can hear it with their own cartridge.
+The music is Taito's and no recordings are published. With the ROM at the root, `make musica` leaves the 28 pieces as MP3 in `docs/audio/` (`tools/musica.py`): it runs the ROM's engine frame by frame, records what it writes to the SN76489 and plays it on an emulated SN76489. The looping ones are cut after two passes, when the engine's whole state repeats.
 
 | order | what it is | kind |
 |---|---|---|

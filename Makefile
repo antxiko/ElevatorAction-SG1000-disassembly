@@ -102,4 +102,13 @@ web:
 	$(JEKYLL) build -s docs -d $(WORK)/_site
 	python3 tools/check_enlaces.py $(WORK)/_site
 
-.PHONY: imagenes web
+# Los sprites (hoja y animaciones en GIF) y la musica (MP3, ejecutando el motor de
+# la ROM). NO se publican: docs/sprites y docs/audio estan en .gitignore y cada
+# cual los saca con su ROM.
+sprites: $(ROM)
+	$(PYIMG) tools/sprites.py docs/sprites
+
+musica: $(ROM)
+	$(PYIMG) tools/musica.py todas docs/audio
+
+.PHONY: imagenes web sprites musica

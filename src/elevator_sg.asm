@@ -3313,7 +3313,7 @@ L_1D64:
 	ret			;1d65
 estado_libre:		; Estado 0: actor libre, nada que hacer
 	ret			;1d66
-estado_agente:		; Estado 1, el agente: mandos, suelo, planta, fogonazo, escalera, disparo y choques
+estado_agente:		; Estado 1, el agente: mandos, suelo, planta, el documento en la mano, escalera, puertas y choques
 	bit 7,(ix+018h)		;1d67   ; vivo?
 	jr z,agente_nace		;1d6b   ; no ha nacido aun
 	ld a,(ix+010h)		;1d6d   ; entrando por una puerta o en la escalera: nada de mandos
@@ -3331,10 +3331,10 @@ estado_agente:		; Estado 1, el agente: mandos, suelo, planta, fogonazo, escalera
 	bit 6,(ix+00eh)		;1d8b   ; cayendo: nada mas
 	ret nz			;1d8f   ; bajo un ascensor: nada mas
 	call persona_en_planta		;1d90
-agente_sigue:		; El fogonazo del disparo, la escalera, el choque con las balas y con los enemigos
-	ld hl,0c08fh		;1d93   ; 0xC08F bit 7: hay fogonazo
-	bit 7,(hl)		;1d96   ; bit 7: hay fogonazo
-	call nz,fogonazo		;1d98
+agente_sigue:		; El documento recien recogido, la escalera, la puerta y los choques
+	ld hl,0c08fh		;1d93   ; 0xC08F bit 7: acaba de recoger un documento (lo pone 0x4C10)
+	bit 7,(hl)		;1d96   ; bit 7: documento en la mano
+	call nz,documento_en_mano		;1d98
 	call en_escalera		;1d9b   ; la escalera
 	call en_puerta		;1d9e   ; la puerta
 	call choques_agente		;1da1   ; toca algun enemigo?
@@ -3395,21 +3395,21 @@ DATA_agente_inicio:
 ; ======================================================================
 
 
-fogonazo:		; El fogonazo del arma junto al agente durante 0xC08F cuadros
+documento_en_mano:		; Tras recoger un documento, 127 cuadros: el papel (0xE4/0xE8) junto al agente y el 500 encima, parpadeando
 	ld a,(0c08fh)		;1e15
 	and 07fh		;1e18   ; la cuenta
-	jr z,fogonazo_fin		;1e1a   ; acabado
+	jr z,documento_fin		;1e1a   ; acabado
 	ld a,(ix+00eh)		;1e1c   ; ocupado en otra cosa...
 	and 0f6h		;1e1f   ; en el aire, agachado o saltando
-	jr nz,fogonazo_fin		;1e21
+	jr nz,documento_fin		;1e21
 	ld a,(ix+010h)		;1e23   ; ...o en la escalera: se quita
 	and 0c0h		;1e26   ; escalera o puerta
-	jr nz,fogonazo_fin		;1e28
-	ld a,(ix+007h)		;1e2a   ; parado: no se mueve el fogonazo
+	jr nz,documento_fin		;1e28
+	ld a,(ix+007h)		;1e2a   ; parado: el papel no se mueve
 	and a			;1e2d
-	jr z,fogonazo_cuenta		;1e2e
-	ld hl,0c25ah		;1e30   ; el patron del fogonazo
-	ld c,0e4h		;1e33   ; patron 0xE4 mirando a la izquierda...
+	jr z,documento_cuenta		;1e2e
+	ld hl,0c25ah		;1e30   ; el dibujo del papel
+	ld c,0e4h		;1e33   ; 0xE4 mirando a la izquierda...
 	bit 3,(ix+006h)		;1e35   ; mirando a la izquierda: 0xE4
 	jr nz,L_1E3D		;1e39
 	ld c,0e8h		;1e3b   ; ...o 0xE8 a la derecha
@@ -3419,25 +3419,25 @@ L_1E3D:
 	ld (0c259h),a		;1e41
 	ld a,(iy+004h)		;1e44   ; y su Y
 	ld (0c258h),a		;1e47
-fogonazo_cuenta:		; Un cuadro menos; el color cambia cada 16
+documento_cuenta:		; Un cuadro menos; el 500 cambia de color cada 16
 	ld hl,0c08fh		;1e4a
 	dec (hl)			;1e4d   ; un cuadro menos
 	bit 4,(hl)		;1e4e   ; el bit 4 alterna cada 16
 	ld a,001h		;1e50
-	ld hl,0c25fh		;1e52   ; 0xC25F: el color del segundo sprite
+	ld hl,0c25fh		;1e52   ; 0xC25F: el color del 500
 	jr z,L_1E59		;1e55
 	ld a,009h		;1e57   ; blanco o negro
 L_1E59:
-	ld (hl),a			;1e59   ; 1 o 9: parpadea
+	ld (hl),a			;1e59   ; negro o rojo: parpadea
 	ret			;1e5a
-fogonazo_fin:		; Borra los dos sprites del fogonazo
+documento_fin:		; Borra los dos sprites: el papel y el 500
 	ld hl,0c258h		;1e5b
 	ld de,0c259h		;1e5e   ; los 8 bytes de los dos sprites...
 	ld bc,00007h		;1e61
 	ld (hl),000h		;1e64   ; ...a cero
 	ldir		;1e66
 	xor a			;1e68
-	ld (0c08fh),a		;1e69   ; sin fogonazo
+	ld (0c08fh),a		;1e69   ; sin documento
 	ret			;1e6c
 estado_bala_agente:		; Estados 2 y 6, la bala del agente: sale del arma y vuela hasta una pared o la lampara
 	bit 7,(ix+018h)		;1e6d   ; ya volando?
@@ -8592,16 +8592,16 @@ puerta_cerrada:		; Cerrada: el agente recibe el documento
 	ld a,099h		;4c0b   ; el sonido del documento (0x99)
 	ld (0c2efh),a		;4c0d   ; pide el sonido
 L_4C10:
-	ld hl,0c08fh		;4c10   ; el destello 0xFF cuadros
+	ld hl,0c08fh		;4c10   ; 0xC08F = 0xFF: el documento en la mano 127 cuadros
 	ld (hl),0ffh		;4c13
-	ld hl,0c25bh		;4c15   ; color 0xB del primer sprite del destello
+	ld hl,0c25bh		;4c15   ; color 0xB (amarillo) para el papel
 	ld (hl),00bh		;4c18
-	ld hl,0c25ch		;4c1a   ; el segundo sprite, sobre el agente
+	ld hl,0c25ch		;4c1a   ; el 500, sobre el agente
 	ld c,00ch		;4c1d
 	bit 2,(ix+006h)		;4c1f
-	jr z,destello_pon		;4c23
+	jr z,quinientos_pon		;4c23
 	ld c,0f4h		;4c25
-destello_pon:		; La Y y la X del sprite del destello
+quinientos_pon:		; La Y y la X del 500, sobre el agente
 	ld a,(iy+000h)		;4c27
 	sub 008h		;4c2a
 	ld (hl),a			;4c2c
@@ -8610,7 +8610,7 @@ destello_pon:		; La Y y la X del sprite del destello
 	add a,c			;4c31
 	ld (hl),a			;4c32
 	inc hl			;4c33
-	ld a,0f8h		;4c34   ; patron 0xF8
+	ld a,0f8h		;4c34   ; el dibujo 0xF8: 500
 	ld (hl),a			;4c36
 	inc hl			;4c37
 	ld (hl),009h		;4c38   ; color 9

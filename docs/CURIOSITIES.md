@@ -35,7 +35,7 @@ different keys.
 ## Twenty-one sprites and only four per line
 
 The SG-1000's VDP only draws four sprites per line. The game uses 21 (the agent, four enemies, the lamp, seven
-bullets and the muzzle flash) and, so that none of them vanishes for good, every frame it copies them to VRAM
+bullets and the document with its 500) and, so that none of them vanishes for good, every frame it copies them to VRAM
 starting seven further on (`sprites_a_vram`, 0x185A): the ones sharing a line take turns and flicker.
 
 ## The bullet that becomes a car

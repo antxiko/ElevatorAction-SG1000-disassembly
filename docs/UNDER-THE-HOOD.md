@@ -78,4 +78,4 @@ The SG-1000 has 1 KB, from 0xC000 to 0xC3FF, and the stack grows down from 0xC40
 
 `tools/z80trace.py` follows the flow from the entry points; `tools/mkasm.py` writes the listing with the notes;
 `tools/verify_build.sh` assembles it and compares; `tools/presupuesto.py` checks that no byte is left unexplained;
-`tools/densidad.py` measures the comments and `tools/mapas.py` paints the buildings.
+`tools/densidad.py` measures the comments and `tools/mapas.py` paints the buildings. With the ROM, `make sprites` and `make musica` produce on your machine the sprites (PNG and GIF) and the music (MP3), which are not published.

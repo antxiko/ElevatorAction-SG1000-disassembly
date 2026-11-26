@@ -35,3 +35,6 @@ __pycache__/
 
 # La musica sale de ejecutar la ROM (make musica) y no se publica
 docs/audio/
+
+# Los sprites tambien salen de la ROM (make sprites) y no se publican
+docs/sprites/

@@ -2,7 +2,7 @@
 
 El chip de sonido es el SN76489 (puerto 0x7F): tres canales de tono y uno de ruido. El motor (0x31B4) lleva cinco canales de 28 bytes: los tres primeros para la m&uacute;sica y dos para efectos, que callan el canal de m&uacute;sica que les toca mientras suenan. El juego pide un sonido escribiendo su orden en 0xC2EF; la m&uacute;sica de la muerte (0x82) tiene prioridad y casi nada la corta. Las notas van con duraci&oacute;n, tempo, transporte, deslizamiento, envolventes de volumen y de tono, subrutinas y repeticiones (&oacute;rdenes 0xE0 a 0xEE).
 
-La m&uacute;sica es de Taito y no se publica grabada: cada cual puede o&iacute;rla con su cartucho.
+La m&uacute;sica es de Taito y no se publica grabada. Con la ROM en la ra&iacute;z, `make musica` deja las 28 piezas en MP3 en `docs/audio/` (`tools/musica.py`): ejecuta el motor de la ROM cuadro a cuadro, apunta lo que escribe en el SN76489 y lo toca con un SN76489 emulado. Las que dan vueltas se cortan tras dos pasadas, cuando el estado entero del motor se repite.
 
 | orden | qu&eacute; es | tipo |
 |---|---|---|
