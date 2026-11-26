@@ -1,0 +1,30 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+#
+# Cada uno lleva escrito POR QUE hace falta.
+
+# El arranque: el Z80 empieza en 0x0000 al encender.
+0x0000   # reset
+# La interrupcion del VDP: con "im 1" el Z80 salta a 0x0038 en cada cuadro.
+0x0038   # interrupcion
+# El boton de pausa del SG-1000 va a la NMI: el Z80 salta a 0x0066.
+0x0066   # NMI (pausa)
+
+# Despacho de estados de los personajes: 0x0119 carga 0x015F, 0x0124 indexa con
+# (ix+0x18) & 0x7F y 0x0123 hace jp (hl). 20 estados: en 0x0187 empiezan datos.
+!tabla 0x015F 20
+# Ordenes del motor de sonido (0x3200): bytes 0x81-0x9D -> c = 1..29, tabla en
+# 0x321A + 2*c. La c = 0 sale antes (ret z): ese primer puntero no se usa.
+!tabla 0x321C 29
+# Segundo despacho del sonido (0x365B): a & 0x1F en la tabla de 0x3672; acaba en
+# 0x3690, que es justo el primer destino.
+!tabla 0x3672 15
+# Despacho por (ix+0x10) & 0x0F (0x154E): 9 punteros, hasta 0x1571, el primer destino.
+!tabla 0x155F 9
+# Despacho por (ix+0x10) & 7 (0x4A5E): 7 punteros, hasta 0x4A7B, que es el destino 4 (un ret).
+!tabla 0x4A6D 7
+
+# Vueltas de los despachos: antes del jp (hl) se apila la direccion a la que
+# vuelve el estado con su ret ("ld de,X / push de" o "ld hl,X / push hl").
+0x012E   # tras el despacho de 0x0123
+0x5842   # tras el despacho de 0x5841
+0x366E   # tras el despacho de 0x366D

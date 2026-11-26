@@ -1,0 +1,2 @@
+# Zonas que NO son codigo aunque el trazado pueda entrar en ellas.
+0x321A 0x321C   # puntero de la orden 0x80, que nunca se despacha (ret z en 0x320C)

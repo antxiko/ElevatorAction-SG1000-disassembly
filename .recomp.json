@@ -1,0 +1,7 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Elevator Action",
+  "system": "SG-1000",
+  "type": "decomp",
+  "status": "complete"
+}

@@ -1,0 +1,2 @@
+; El SG-1000 no tiene BIOS: el cartucho ocupa desde 0x0000 y todo lo que se
+; llama esta en el propio listado. Este fichero queda vacio a proposito.

@@ -1,0 +1,4526 @@
+# Elevator Action (Sega, 1985, SG-1000) - anotaciones
+# ---------------------------------------------------------------- arranque, bucle y interrupcion
+B 0x0000 =====  Arranque  =====
+L 0x0000 inicio                    Arranque: sin interrupciones, pila y modo 1
+C 0x0000 sin interrupciones mientras se monta todo
+C 0x0001 la pila baja desde 0xC400 (la RAM del SG-1000 va de 0xC000 a 0xC3FF)
+C 0x0004 interrupcion en modo 1: el VDP salta a 0x0038
+D 0x0009 0x0038 relleno_0009      Relleno con 0xFF hasta la interrupcion
+L 0x0038 interrupcion              Interrupcion del VDP (im 1): todo el trabajo esta en 0x0315
+D 0x003B 0x0066 relleno_003B      Relleno con 0xFF hasta la NMI
+L 0x0066 pausa                     NMI: el boton de pausa del SG-1000 (0x194F)
+L 0x0069 arranque                  RAM a cero, ronda 1 y al titulo
+C 0x0069 los 1 KB de RAM...
+C 0x0072 ...a cero (L vale 0)
+C 0x0075 0xC00A = 1: el record de partida es 10.000
+L 0x007A partida_nueva             Titulo, demostracion y partida; vuelve aqui al acabar
+C 0x007A 0xC004 bit 7: modo titulo/demostracion
+C 0x007F pantalla apagada, VRAM borrada y los graficos del titulo
+C 0x0082 hay teclado SK-1100?
+C 0x0085 enciende la pantalla
+C 0x0088 calla el sonido
+C 0x008B el titulo: vuelve cuando se pulsa para jugar
+L 0x008E ronda_nueva               Elige uno de los 15 edificios y lo monta
+C 0x008F 0xC02E: la ronda, de 0 en adelante
+C 0x0093 de la octava ronda en adelante...
+C 0x0097 ...se queda en la banda de la septima
+C 0x009E 0x0187: el primer edificio de la banda (0, 3, 6, 9, 12, 12, 12, 12)
+C 0x00A3 y se sortea uno de los tres siguientes: R and 3, con el 3 pasado a 0
+C 0x00AD 0xC031: el edificio de esta ronda (0-14)
+C 0x00B0 copia sus 16 bytes de 0x058C a 0xC038
+C 0x00B3 todas las lamparas encendidas
+L 0x00B6 vida_nueva                Monta la pantalla del edificio y deja al agente arriba
+C 0x00B6 los 11 ascensores en su sitio
+C 0x00C8 0xC099: el agente acaba de perder una vida?
+C 0x00CE ...o no es la primera ronda...
+C 0x00D4 ...entonces aparece en la azotea
+C 0x00D7 los ascensores, su recorrido y sus dibujos
+C 0x00E6 al primer cuadro, cambiar de tabla de nombres
+C 0x00EB y que la interrupcion trabaje
+C 0x00F1 pantalla encendida
+L 0x00F4 a_jugar                   Bucle de la partida: un cuadro por vuelta
+C 0x00F4 fuera del modo titulo
+L 0x00FE bucle_juego               Un cuadro: enemigos nuevos, los 13 actores, ascensores, vista, marcador
+C 0x00FE espera a que la interrupcion haya hecho su parte
+C 0x0101 saca enemigos por las puertas
+C 0x0109 13 actores de 28 bytes desde 0xC0A0...
+C 0x010F ...y su hueco en la copia de los atributos de sprites, desde 0xC20C
+C 0x0114 el estado del actor (bit 7 = vivo)
+C 0x0119 la tabla de 20 estados de 0x015F
+C 0x011F al acabar el estado se vuelve a 0x012E
+L 0x0124 lee_puntero               HL = la palabra de la tabla DE en la posicion A
+C 0x0124 cada entrada son dos bytes
+L 0x012E actor_hecho               Tras su estado: anima y mueve el sprite del actor vivo
+C 0x0134 la animacion
+C 0x0137 y la posicion en los sprites
+C 0x013C al siguiente actor y su hueco de sprites
+C 0x0141 la vista baja tras la caida del agente
+C 0x0144 mueve los ascensores
+C 0x0147 la vista sigue al agente
+C 0x014A redibuja los ascensores que se ven
+C 0x0156 en pausa, espera aqui
+C 0x0159 la alarma de tiempo
+D 0x015F 0x0187 estados_actor     Los 20 estados de un actor (0x0119): 0 libre, 1-9 el agente y sus disparos, 10-18 los enemigos
+D 0x0187 0x018F primer_edificio   Primer edificio de la banda de cada ronda (0x009E); se le suma un sorteo de 0 a 2
+# ---------------------------------------------------------------- enemigos nuevos
+L 0x018F saca_enemigos             Sube el contador de cada uno de los 4 huecos de enemigo y saca uno cuando toca
+C 0x018F 0xC08C: el hueco que se mira, de 0 a 3
+C 0x0193 los 4 enemigos, en los actores 8-11
+C 0x0197 el hueco esta ocupado?
+C 0x01A1 0xC09B sube cada cuadro: sus dos bits altos dicen que hueco puede salir
+C 0x01AB pasado el tiempo (0xC049 bit 7) salen sin esperar
+C 0x01B2 la espera normal: 60 cuadros...
+C 0x01B4 ...pero con el agente en una cabina (0xC170 = 0x41) solo 15
+C 0x01BD mas un sorteo de 0 a 15
+C 0x01C3 el contador del hueco
+C 0x01CD que enemigo sale
+C 0x01D6 por que puerta
+C 0x01DA al siguiente hueco
+L 0x01EB alarma_tiempo             A los 59 bloques de 256 cuadros pide la musica de prisa (0x85, o 0x8F si ya ha pasado)
+C 0x01EB 0xC007 bit 0: lo pone el reloj (0x030F)
+C 0x01FE si ya suena 0x82 no se cambia
+C 0x0205 la musica de aviso...
+C 0x020E ...o la de pasado el tiempo
+C 0x0210 0xC2EF: la peticion al motor de sonido
+L 0x0215 elige_enemigo             El estado del enemigo nuevo segun la ronda (0x023B, cuatro por ronda y hueco)
+C 0x0215 pasado el tiempo, la fila 5
+C 0x021C la ronda, hasta la 4...
+C 0x0227 fila 5: los de pasado el tiempo
+C 0x0229 cuatro bytes por fila, uno por hueco
+D 0x023B 0x0253 enemigo_por_ronda Estado del enemigo nuevo: 6 filas (rondas 0-4 y pasado el tiempo) x 4 huecos
+L 0x0253 elige_puerta              La puerta por la que sale el enemigo, segun la planta que se ve (0x027D) y un sorteo de 0-1
+C 0x0253 la vista: las plantas van de 6 en 6 pixeles desde la 13
+C 0x0262 cuatro puertas por planta y hueco
+C 0x0274 un sorteo de 0 o 1
+C 0x0279 0xC090: la puerta elegida
+D 0x027D 0x02F5 puerta_por_planta Puertas candidatas para cada hueco, 4 por planta visible (0x0253)
+# ---------------------------------------------------------------- reloj e interrupcion
+L 0x02F5 reloj                     Cuenta bloques de 256 cuadros en 0xC049; a 59 avisa, a 60 pone el bit 7 (pasado el tiempo)
+C 0x02F5 ya ha pasado el tiempo: nada
+C 0x02FB 0xC04A: los cuadros
+C 0x0302 0xC049: los bloques de 256 cuadros (unos 4 s y cuarto)
+C 0x0305 al bloque 59...
+C 0x0309 ...y al 60 se acaba el tiempo
+C 0x030F el aviso: lo recoge 0x01EB
+L 0x0315 int_cuadro                La interrupcion: registros alternativos, VDP, sprites, mandos, contadores y sonido
+C 0x0315 guarda los registros en los alternativos: el resto del programa no los usa
+C 0x031B lee el estado del VDP (y asi baja la peticion)
+C 0x031E 0xC003: cuadros desde el ultimo, hasta 15
+C 0x032B 0xC002: en pausa no se hace nada
+C 0x0332 0xC053: el bucle de la partida ya ha acabado su cuadro?
+C 0x0339 los atributos de sprites a la VRAM, girando el orden
+C 0x033C 0xC005 bit 0: en la demostracion...
+C 0x0344 0xC055 bit 7: cambiar de tabla de nombres
+C 0x034B 0xC001: la tabla en la que se ha dibujado (0x38 o 0x3C)
+C 0x0351 registro 2 del VDP = direccion / 0x400
+C 0x035B y la proxima se dibuja en la otra
+C 0x036E 0xC096: la planta a oscuras (bit 7 apagar, bit 0 contando)
+C 0x038E los mandos
+C 0x0391 a nivel alto: un bit puesto por direccion pulsada
+C 0x0393 arriba y abajo a la vez...
+C 0x039A ...o izquierda y derecha a la vez: nada
+C 0x03A2 0xC050: los mandos del cuadro anterior
+C 0x03A9 0xC04F: los de este
+C 0x03AC 13 actores
+C 0x03C8 baja la espera de los 11 ascensores
+C 0x03D8 el reloj de la ronda
+C 0x03DB 0xC09B: el turno de los huecos de enemigo...
+C 0x03E2 ...0-3 al azar
+C 0x03EA cuadro hecho: el bucle puede seguir
+C 0x03EE el motor de sonido, en todos los cuadros
+C 0x03F1 0xC04C: la interrupcion ha pasado
+C 0x03FC sale con ei / ret (no reti: en el SG-1000 da igual)
+L 0x03FE siguiente_actor           IX al actor siguiente y IY a su hueco de sprites (4 u 8 bytes, tabla 0x0410)
+D 0x0410 0x041E bytes_sprites      Bytes de sprites de cada actor segun B: 8 (dos sprites) para los 7 ultimos, 4 para los 6 primeros
+# ---------------------------------------------------------------- mover un actor
+L 0x041E mueve_actor               Suma la velocidad del actor a su posicion segun las direcciones de (ix+7)
+C 0x041E (ix+7): bit 3 derecha, bit 2 izquierda, bit 1 abajo, bit 0 arriba
+C 0x0425 X con decimales: (iy+1).(ix+2) + (ix+1).(ix+0)
+C 0x042F con dos sprites, el segundo a la misma X
+C 0x0451 Y con decimales: (iy+0).(ix+5) + (ix+4).(ix+3)
+C 0x0460 cuanto se ha movido, para el segundo sprite
+L 0x0492 pos_x                     HL = X con decimales, DE = velocidad X
+L 0x049F pos_y                     HL = Y con decimales, DE = velocidad Y
+# ---------------------------------------------------------------- ascensores
+L 0x04AC monta_ascensores          Los 11 ascensores en 0xC260 (13 bytes cada uno) desde la tabla 0x0536
+C 0x04AC 0xC260-0xC2EE a cero
+C 0x04BD tres bytes por ascensor: planta de arriba, de abajo y columna
+C 0x04C6 +0 planta actual y +4 la de arriba
+C 0x04CE +5 la de abajo
+C 0x04D3 +6 la columna
+C 0x04D6 +7 la altura de la cabina (7 plantas)
+C 0x04E7 dos bytes por edificio en 0x0557
+C 0x04F3 0xC048: el ascensor que baja al sotano
+C 0x04F6 que llega una planta mas abajo
+C 0x0502 los 5 ultimos ascensores (0xC2AE en adelante)...
+C 0x050C ...con un bit por ascensor en el segundo byte...
+C 0x0510 ...son cabinas de 0x13 y paran 12 mas arriba
+L 0x0521 ascensor_sotano           IX = el ascensor de 0xC048 contando desde 0xC2AE (13 bytes cada uno)
+D 0x0536 0x0557 ascensores        Planta de arriba, planta de abajo y columna de los 11 ascensores
+D 0x0557 0x0575 ascensores_edif   Por edificio: el ascensor que baja al sotano y los bits de los 5 ultimos
+L 0x0575 datos_edificio            Copia a 0xC038 los 16 bytes del edificio de 0xC031 (tabla 0x058C)
+D 0x058C 0x067C edificios         16 bytes por cada uno de los 15 edificios
+L 0x067C lamparas_enteras          0xC032-0xC037 a 0xFF: las 36 lamparas encendidas
+L 0x0689 sigue_vista               Mueve la vista una planta arriba o abajo cuando lo pide un ascensor (0xC056)
+C 0x0689 0xC099: el agente ha perdido la vida
+C 0x0690 0xC056: bit 1 bajar, bit 0 subir
+C 0x06A0 al fondo (0xBB) acaba la ronda
+C 0x06A9 la vista baja: todo sube 8 pixeles
+C 0x06B0 arriba del todo (7) no se sube mas
+C 0x06B8 la vista sube: todo baja 8 pixeles
+L 0x06C5 desplaza_actores          Corre en vertical C pixeles todos los actores y borra los que salen de la vista
+C 0x06D3 el agente (estado 1) no se mueve: le sigue la vista
+C 0x06E1 el estado 4 se mueve aparte
+C 0x06E6 C con signo, por 4
+C 0x06F0 (ix+0x14): la direccion de los pies en la tabla de nombres
+C 0x0700 dentro de la vista? (0x3800 o 0x3C00 mas 0x2C0)
+C 0x072B fuera: el actor desaparece
+L 0x0731 desplaza_sigue            Siguiente vuelta de 0x06C5
+C 0x0752 L bit 3: un solo sprite
+C 0x0760 por debajo de 0x8A o por encima de 9: fuera
+L 0x077D desplaza_estado4          El actor en estado 4 se mueve sin limite de arriba; a 0xA2 se marca para borrar
+L 0x0790 baja_vista                Tras caer el agente, baja la vista 0xC098 plantas de golpe
+
+C 0x006C ...con LDIR desde el primer byte...
+C 0x006F ...1.023 bytes mas
+C 0x0078 (0xC008-0xC00A en BCD: 01 00 00)
+C 0x007D (la interrupcion no mueve la partida)
+C 0x0092 la ronda
+C 0x0099 de 0 a 7
+C 0x009B como indice...
+C 0x00A1 ...en la tabla de 8 bytes
+C 0x00A2 E = el primer edificio de la banda
+C 0x00A5 0, 1, 2 o 3...
+C 0x00A9 ...y el 3 pasa a ser 0: el 0 sale el doble
+C 0x00B9 pantalla apagada mientras se monta
+C 0x00BC una pausa
+C 0x00BF patrones y colores de la partida
+C 0x00C2 rotulos y marcador en las dos tablas
+C 0x00C5 los 13 actores a cero
+C 0x00CB perdio una vida: no hay entrada
+C 0x00D1 a partir de la segunda ronda tampoco
+C 0x00DA y pintados
+C 0x00DD las puertas rojas que se ven
+C 0x00E0 las lamparas rotas que se ven
+C 0x00E3 el edificio en la tabla que se dibuja
+C 0x00E9 bit 7: en el proximo cuadro la interrupcion cambia de tabla
+C 0x00F0 interrupciones en marcha
+C 0x00F7 bit 7 a cero: la interrupcion mueve la partida
+C 0x00F9 0xC17C: el estado del agente (actor 7)...
+C 0x00FC ...1: el agente
+C 0x0104 0xC09A bit 7: en este cuadro nadie ha parado aun un ascensor
+C 0x0107 (lo pone 0x3132)
+C 0x0113 B: los actores que quedan
+C 0x0117 sin el bit de vivo
+C 0x0122 la vuelta del estado
+C 0x0123 al estado
+C 0x0125 L = A * 2
+C 0x0128 HL = la tabla + A * 2
+C 0x012B DE = la palabra
+C 0x012C en HL
+C 0x012E vivo?
+C 0x0132 no: sin animar ni mover
+C 0x013A los actores que quedan
+C 0x013B A = cual es (13 a 1)
+C 0x013F los 13
+C 0x014D las puertas rojas que se ven
+C 0x0150 las lamparas rotas
+C 0x0153 el edificio, si ha cambiado
+C 0x015C otro cuadro
+C 0x0190 el primer hueco
+C 0x019B ocupado: al siguiente
+C 0x019D el numero del hueco
+C 0x01A4 los dos bits altos...
+C 0x01A6 ...a los bajos: 0-3
+C 0x01A8 le toca a este hueco?
+C 0x01AE bit 7: pasado el tiempo
+C 0x01B9 si no, 60
+C 0x01C2 D: la espera de este hueco
+C 0x01C6 un cuadro mas
+C 0x01CA aun no
+C 0x01D0 la ronda no saca nada en este hueco (estado 0)
+C 0x01D4 nada
+C 0x01D9 un enemigo por cuadro como mucho
+C 0x01DD 28 bytes
+C 0x01E3 el hueco siguiente
+C 0x01E6 los cuatro
+C 0x01F0 sin aviso pendiente
+C 0x01F1 el aviso se consume
+C 0x01F6 el bloque...
+C 0x01F9 ...sin el bit 7
+C 0x01FB antes del bloque 59 nada
+C 0x0203 la muerte del agente no se corta
+C 0x020A ya ha pasado el tiempo?
+C 0x0213 la peticion
+C 0x0218 bit 7 de 0xC049
+C 0x021A pasado el tiempo: los de la fila 5
+C 0x021F a partir de la quinta ronda...
+C 0x0223 ...siempre la fila 4
+C 0x022A por 4
+C 0x022B mas el hueco (0xC08C)
+C 0x0232 la tabla 0x023B
+C 0x0236 el estado del enemigo nuevo (0: ninguno)
+C 0x0237 a su actor
+C 0x0256 la vista desde 0x0D
+C 0x0258 B = la planta
+C 0x025A por encima: la planta 0
+C 0x025C cuantas veces 6
+C 0x0261 una de mas
+C 0x0263 por 4: la fila de la tabla
+C 0x0268 mas el hueco
+C 0x026F en la tabla 0x027D
+C 0x0273 D = la puerta
+C 0x0278 la puerta o la siguiente
+C 0x02F8 bit 7 de 0xC049
+C 0x02FC un cuadro mas
+C 0x02FD hasta 256
+C 0x02FE el bloque
+C 0x0300 uno mas
+C 0x0303 sin el bit 7
+C 0x030B antes del 60 nada
+C 0x030C bit 7: pasado el tiempo
+C 0x0312 bit 0 de 0xC007
+C 0x0317 y guarda IX e IY en la pila
+C 0x0321 uno mas...
+C 0x0322 ...hasta 15 (el antirrebote de la pausa)
+C 0x0328 guarda
+C 0x032F en pausa solo el aviso de 0xC04C
+C 0x0336 si no, solo el sonido
+C 0x0341 ...no se pintan las cifras del marcador
+C 0x0349 no hay que cambiar
+C 0x034F aun sin tabla
+C 0x0353 0x38 -> 0x0E, 0x3C -> 0x0F
+C 0x0356 registro 2
+C 0x0358 la tabla nueva se ve
+C 0x0360 era la 0x3800?
+C 0x0364 la proxima en 0x3C00
+C 0x0367 0xC001: donde se dibuja la proxima vez
+C 0x036B 0xC055 a cero: cambio hecho
+C 0x0371 bit 7: hay que apagar
+C 0x0375 bit 0: a oscuras, contando
+C 0x0379 0xC097: la cuenta (empieza en 0: 256 cuadros)
+C 0x037D aun a oscuras
+C 0x037F se acabo: luz otra vez
+C 0x0382 0xC096 = 0
+C 0x0385 se apaga la luz
+C 0x0388 0xC096 = 1: contando
+C 0x038D guarda
+C 0x0397 las dos a la vez: nada
+C 0x039E bien
+C 0x03A0 C = 0: sin direcciones
+C 0x03A8 los de este cuadro
+C 0x03B9 libre
+C 0x03BB animando? (bit 7 de (ix+8))
+C 0x03C1 (ix+9) un cuadro mas
+C 0x03C6 los 13
+C 0x03CB 11 ascensores...
+C 0x03CD ...de 13 bytes
+C 0x03D0 (ix+1): su espera
+C 0x03D2 ya a cero
+C 0x03D4 un cuadro menos
+C 0x03D6 los 11
+C 0x03DE el siguiente
+C 0x03E0 a cero da la vuelta...
+C 0x03E5 (R / 2) and 3
+C 0x03EB 0xC053 = 0: el bucle puede seguir
+C 0x03F3 (lo espera 0x1AD7)
+C 0x03F6 recupera los registros
+C 0x03FE el actor siguiente: 28 bytes mas
+C 0x0403 A = el que acaba de moverse (13 a 1)
+C 0x0406 la tabla 0x0410
+C 0x040A E = sus bytes de sprites
+C 0x040D IY al hueco siguiente
+# ---------------------------------------------------------------- ascensores: movimiento y dibujo
+L 0x07B7 mueve_ascensores          Los 11 ascensores: esperan, suben o bajan un paso entre su planta de arriba y la de abajo
+C 0x07B7 0xC260: el primer ascensor
+C 0x07BC 0xC054: el numero del ascensor que se mira
+C 0x07BF (ix+1): la espera en cuadros; 0x80 = parado en una planta
+C 0x07C6 aun esperando: solo se redibuja
+C 0x07CB 0xC055 bit 0: ya se ha redibujado algo este cuadro
+L 0x07D6 ascensor_paso             Ascensor listo: un paso hacia arriba o hacia abajo segun el bit 0 de (ix+3)
+C 0x07D6 (ix+3): se borran los bits de arriba, abajo y llegado
+C 0x07DE bit 0 a cero: baja
+L 0x07E4 ascensor_sube             Sube un paso; en la planta de arriba da la vuelta
+C 0x07E4 en la planta de arriba (ix+4)?
+C 0x07EC una planta mas arriba
+C 0x07F0 los enemigos que van dentro suben 8 pixeles
+C 0x07F8 (ix+2): el paso dentro de la planta, de 0 a 5
+L 0x0807 ascensor_vuelta_arriba    Arriba del todo: cambia de sentido
+L 0x080F ascensor_baja             Baja un paso; en la planta de abajo da la vuelta
+C 0x080F en la planta de abajo (ix+5)?
+C 0x081B los enemigos que van dentro bajan 8 pixeles
+C 0x082B 8 cuadros entre paso y paso
+L 0x0831 ascensor_vuelta_abajo     Abajo del todo: cambia de sentido y sube
+C 0x083C en una planta: espera larga (0x80)
+C 0x0852 bit 3: en la planta de abajo
+C 0x0856 bit 4: hay que redibujarlo
+C 0x085A bit 7: el agente va dentro...
+C 0x0860 ...y la vista le sigue (0xC056)
+L 0x0880 ascensor_arriba           Bit 2: en la planta de arriba
+L 0x0886 dibuja_ascensores         Pinta los ascensores que se ven y han cambiado: el hueco, la cabina y sus cables
+C 0x088E una sola vez por cuadro
+C 0x0895 sin cambios no se pinta
+C 0x089C la vista y la altura de la cabina: se ve algo?
+C 0x08B6 la vista menos la altura de la cabina
+C 0x08C0 o por debajo
+C 0x08C8 la cabina corta el borde de arriba de la vista
+C 0x0918 los trozos de 0x09A8 (cabina normal)...
+C 0x0921 ...o 0x09E1 (en la planta de abajo)
+C 0x0927 cabina normal (7)?
+C 0x0935 (ix+8) filas, (ix+0xB/0xC) de donde
+C 0x093E (ix+9/0xA): la direccion en la tabla de nombres
+C 0x0944 ya hay un ascensor para pintar
+L 0x094C dibuja_siguiente          Al siguiente ascensor
+L 0x095E ascensor_fuera_arriba     El ascensor se ha ido por debajo de la vista: bit 0 de (ix+3)
+L 0x0970 ascensor_fuera_abajo      El ascensor se ha ido por encima de la vista: bit 1 de (ix+3)
+D 0x0984 0x09F6 trozos_ascensor   Tiles de la cabina y el hueco del ascensor, de 19 en 19
+L 0x09F6 dir_ascensor              DE = direccion en la tabla de nombres de la fila A del ascensor
+C 0x09F6 32 bytes por fila
+C 0x09FF mas la columna del ascensor
+C 0x0A05 sobre la tabla de nombres que se dibuja
+L 0x0A12 cabina_arriba             En la planta de arriba la cabina asoma una fila menos
+L 0x0A31 mueve_enemigos_ascensor   Mueve 0xC08C pixeles los enemigos que van en el ascensor 0xC054
+C 0x0A38 los 4 huecos de sprites de los enemigos (0xC230)
+C 0x0A42 vivo...
+C 0x0A48 ...y en este ascensor (ix+0x1A)?
+C 0x0A4E la Y del sprite...
+C 0x0A54 ...fuera de la vista: el enemigo desaparece
+C 0x0A5F y la del segundo sprite
+# ---------------------------------------------------------------- puntos
+L 0x0A7F suma_puntos               Suma los puntos D:E:C (BCD) al jugador; vida extra y record
+C 0x0A7F en la demostracion no se puntua
+C 0x0A84 0xC00B: el jugador 1...
+C 0x0A87 ...0xC011 bit 0: o el 2, en 0xC00E
+C 0x0A91 tres bytes BCD
+C 0x0AA0 la cifra alta es 0: sin vida extra
+C 0x0AA3 0xC006: la vida extra ya dada a cada jugador (bit 0 y bit 1)
+C 0x0ABD una vida mas en 0xC02F...
+C 0x0AC3 ...y se dibuja en el marcador
+C 0x0AD2 supera el record de 0xC008?
+C 0x0AE7 el record es ahora el del jugador
+# ---------------------------------------------------------------- animacion
+L 0x0AFF anima_actor               Avanza la animacion del actor y pone los patrones en su hueco de sprites
+C 0x0AFF (ix+8): bit 7 animando, bits 3-6 la secuencia, bits 0-2 el paso
+C 0x0B05 (ix+9) cuenta cuadros hasta (ix+0xA)
+C 0x0B10 en el ultimo paso (ix+0xB)...
+C 0x0B18 ...vuelve al primero
+C 0x0B23 0x0BC0: 16 bytes por personaje ((ix+0xD) and 3)...
+C 0x0B33 ...y una palabra por secuencia
+C 0x0B42 la secuencia: cuadros por paso...
+C 0x0B47 ...el ultimo paso...
+C 0x0B4C ...y si lleva uno o dos sprites (bit 2 de (ix+0xD))
+C 0x0B5A con dos sprites
+C 0x0B69 mirando a la izquierda ((ix+6) bit 2) se salta la mitad de la tabla
+C 0x0B83 patron y color del primer sprite...
+C 0x0B8D ...y del segundo
+L 0x0B96 anima_un_sprite           Igual con un solo sprite: patron y color
+D 0x0BC0 0x0D99 animaciones       Secuencias de animacion de los personajes (0x0AFF)
+
+C 0x0421 derecha?
+C 0x0428 X + velocidad
+C 0x0429 la parte decimal
+C 0x042C la entera, en el sprite
+C 0x0435 el segundo sprite, a la misma X
+C 0x0438 izquierda?
+C 0x0440 X - velocidad
+C 0x0453 abajo?
+C 0x0458 Y + velocidad
+C 0x045D lo que avanza la parte entera
+C 0x0461 la Y nueva en el sprite
+C 0x046A el segundo sprite...
+C 0x046E ...se mueve lo mismo
+C 0x0471 arriba?
+C 0x0478 Y - velocidad
+C 0x047D lo que avanza
+C 0x0482 la Y nueva
+C 0x048A el segundo sprite, lo mismo
+C 0x0492 H = la X del sprite
+C 0x0495 L = sus decimales
+C 0x0498 DE = la velocidad X (entera y decimal)
+C 0x049F H = la Y del sprite
+C 0x04A2 L = sus decimales
+C 0x04A5 DE = la velocidad Y
+C 0x04B0 143 bytes...
+C 0x04BB ...a cero
+C 0x04C0 11 ascensores...
+C 0x04C2 ...de 13 bytes
+C 0x04C5 la planta de arriba
+C 0x04CD la de abajo
+C 0x04D2 la columna
+C 0x04DA (ix+3) = 5: sube y esta arriba
+C 0x04DE (ix+1) = 0x80: parado un rato
+C 0x04E3 el siguiente
+C 0x04E5 los 11
+C 0x04ED por 2
+C 0x04F1 los dos bytes del edificio
+C 0x04F9 su planta de abajo...
+C 0x04FC ...6 mas abajo: el sotano
+C 0x0501 el segundo byte
+C 0x050B C: un bit por ascensor
+C 0x050E bit a cero: el normal
+C 0x0514 su planta de abajo...
+C 0x0517 ...12 mas arriba
+C 0x051C el siguiente
+C 0x0521 los 5 ultimos ascensores...
+C 0x0525 ...el numero de 0xC048...
+C 0x052E ...por 13 (16 - 1 - 2)
+C 0x0533 IX = el ascensor
+C 0x0575 el edificio de esta ronda
+C 0x057B por 16
+C 0x057F en la tabla 0x058C
+C 0x0583 a 0xC038: las puertas rojas que quedan
+C 0x067F 48 bits a 1: 36 lamparas y 12 que sobran
+C 0x068D se acaba la vida
+C 0x0694 nada pedido
+C 0x0698 bajar
+C 0x069C ni subir ni bajar
+C 0x06A5 al fondo: el sotano
+C 0x06A8 una fila mas abajo
+C 0x06AC -8 pixeles
+C 0x06B5 arriba del todo
+C 0x06BB +8 pixeles
+C 0x06BD los actores se corren
+C 0x06C1 peticion atendida
+C 0x06C5 los 13 actores
+C 0x06C9 y sus sprites
+C 0x06CF el estado
+C 0x06D6 el agente se queda
+C 0x06DB muerto o libre: nada
+C 0x06E7 HL = C con signo
+C 0x06EE por 4: la direccion en la tabla de nombres cambia de fila (32 bytes por 8 pixeles)
+C 0x06F7 guarda la nueva
+C 0x0705 en la tabla de 0x3C00?
+C 0x070B el final de la vista: 0x2C0 mas alla
+C 0x0713 la direccion pasa del final?
+C 0x0716 si: fuera
+C 0x0718 la direccion otra vez
+C 0x071A el principio de la vista: 0x40 mas alla
+C 0x0725 antes del principio?
+C 0x0728 dentro: se mueve
+C 0x0733 en una puerta o en la escalera...
+C 0x073A ...(ix+0x12), la Y guardada, tambien
+C 0x0741 en la escalera...
+C 0x074C ...solo se mueve en el paso 0
+C 0x075C la Y del primer sprite
+C 0x0768 movido
+C 0x076B un solo sprite: ya
+C 0x076F el segundo sprite
+C 0x0776 al siguiente actor
+C 0x077C fin
+C 0x077D la Y de la lampara
+C 0x0781 por debajo de 0xA2...
+C 0x0785 ...se mueve
+C 0x078A si no, se rompe (bit 7 de (ix+0xE))
+C 0x0793 nada pendiente
+C 0x0795 por 8 pixeles...
+C 0x0798 ...hacia arriba
+C 0x079B todos los actores se corren
+C 0x079E las plantas que baja...
+C 0x07A5 ...la vista
+C 0x07A6 sin pasar de 0xBB
+C 0x07AC la vista nueva
+C 0x07B0 hecho
+C 0x07B3 y sin peticion del ascensor
+C 0x07C3 a cero: se mueve
+C 0x07C8 parado: a redibujar
+C 0x07D0 ya se pinta otro: este espera
+C 0x07D3 a mirar el agente
+C 0x07E2 bajando
+C 0x07EA arriba: da la vuelta
+C 0x07F5 mueve los enemigos de dentro
+C 0x07FC 0 pasa a 5...
+C 0x0803 5: el paso de abajo
+C 0x07FE ...y al pasar por 1, parada
+C 0x0801 si no, otro paso
+C 0x080A cambia el sentido
+C 0x0815 abajo: da la vuelta
+C 0x0817 una planta mas abajo
+C 0x0820 mueve los enemigos de dentro
+C 0x0826 en el paso 5: parada
+C 0x082A el paso siguiente
+C 0x0834 cambia el sentido
+C 0x0839 y sube
+C 0x0841 el paso dentro de la planta
+C 0x0845 la planta...
+C 0x084B ...es la de arriba?
+C 0x084D ...o la de abajo?
+C 0x085E no
+C 0x0863 el sentido
+C 0x0865 bit 7: hay peticion
+C 0x086A peticion hecha
+C 0x0871 el siguiente
+C 0x0877 0xC054 + 1
+C 0x087A los 11
+C 0x0880 bit 2: en la planta de arriba
+C 0x0886 el primero
+C 0x088B 0xC054 = 0
+C 0x0893 ya hay uno: todos se repintan
+C 0x089F B = la vista
+C 0x08A0 el hueco del ascensor...
+C 0x08A5 ...hasta su planta de abajo
+C 0x08A9 por encima de la vista: nada
+C 0x08AD la vista, 19 filas mas abajo
+C 0x08B2 por debajo: nada
+C 0x08BC la cabina queda por encima
+C 0x08C5 la cabina queda por debajo
+C 0x08CB las filas que asoman por arriba
+C 0x08CF la cabina empieza dentro de la vista
+C 0x08D2 C: las filas que se ven
+C 0x08D7 A = 0: desde la primera fila de la tabla
+C 0x08DB cuanto queda del hueco por debajo
+C 0x08E0 en positivo
+C 0x08E4 nada
+C 0x08E5 la direccion de la fila
+C 0x08E8 sin cabina
+C 0x08EC la altura de la cabina, menos lo que no cabe abajo
+C 0x08F1 entera
+C 0x08F4 C: las filas que se ven
+C 0x08F9 la fila de la tabla
+C 0x0901 la fila de la tabla...
+C 0x0908 ...y la altura entera
+C 0x090E DE = la direccion
+C 0x0913 B por 3: tres tiles por fila
+C 0x091B en la planta de abajo?
+C 0x092C la de 0x13: 36 bytes antes
+C 0x0933 la primera fila que se ve
+C 0x0947 bit 0: algo que pintar
+C 0x094F 13 bytes
+C 0x0955 el siguiente
+C 0x0958 los 11
+C 0x0961 entre plantas: nada
+C 0x0967 el sentido...
+C 0x0969 ...bit 0
+C 0x0973 entre plantas: con el hueco
+C 0x0977 el sentido...
+C 0x097C ...bit 1
+C 0x0981 el hueco
+C 0x09F9 HL = A * 8...
+C 0x09FC ...* 4 = A * 32
+C 0x0A0B aun sin tabla: 0x3840
+C 0x0A0E la tabla que se dibuja
+C 0x0A10 DE = la direccion
+C 0x0A13 en la planta de arriba?
+C 0x0A19 el primer ascensor...
+C 0x0A1F ...durante la entrada en la azotea
+C 0x0A26 la primera fila que se ve
+C 0x0A2A una fila menos...
+C 0x0A2B ...que empieza una mas abajo
+C 0x0A2D A + 1
+C 0x0A34 el ascensor que se mueve
+C 0x0A3C 4 enemigos
+C 0x0A3E desde el actor 8
+C 0x0A46 muerto
+C 0x0A5C la Y nueva
+C 0x0A65 la nueva
+C 0x0A68 su hueco de sprites: 8 bytes
+C 0x0A6D el siguiente enemigo
+C 0x0A72 los 4
+C 0x0A79 fuera de la vista
+C 0x0A8E el jugador 2
+C 0x0A92 + C
+C 0x0A93 en decimal
+C 0x0A97 + E con el acarreo
+C 0x0A9C + D con el acarreo
+C 0x0A9F la cifra de las decenas de millar o mas: 10.000 puntos
+C 0x0AA6 dos jugadores (bit 1) y le toca al 2 (bit 0)?
+C 0x0AAF el 2 ya la tiene
+C 0x0AB3 se la da
+C 0x0AB7 el 1 ya la tiene
+C 0x0ABB se la da
+C 0x0AC0 una vida mas
+C 0x0AC9 en las dos tablas de nombres
+C 0x0AD5 la cifra alta
+C 0x0AD6 mayor: nuevo record
+C 0x0AD8 menor: nada
+C 0x0ADA la del medio
+C 0x0AE2 la baja
+C 0x0AE6 no llega
+C 0x0AF1 el jugador 2
+C 0x0AF4 al record (0xC008)
+# ---------------------------------------------------------------- personas: lo que hay bajo los pies
+L 0x0D99 persona_en_planta         Una persona (agente o enemigo) por la planta: puertas, escaleras, ascensor, saltos
+C 0x0D99 (ix+0xE) bits 7, 5 y 4: ocupado en otra cosa, solo el ascensor
+C 0x0DA0 suelos, huecos y cabinas
+C 0x0DA3 subir o bajar por la escalera
+C 0x0DA6 el ascensor
+C 0x0DA9 entrar por una puerta
+C 0x0DAC una cabina encima
+C 0x0DAF que direcciones deja la planta
+L 0x0DB7 lee_suelo                 Lee de la VRAM los tiles bajo y junto a la persona y los pasa a propiedades (0x0E33)
+C 0x0DB7 la columna que se mira (0xC08D)
+C 0x0DBA HL = la direccion en la tabla de nombres
+C 0x0DBD 7 filas de dos tiles...
+C 0x0DBF ...a 0xC057, dejando un hueco entre cada dos
+C 0x0DC2 con un solo sprite, o en estado 4, solo una fila
+C 0x0DD1 sin interrupciones mientras se lee la VRAM
+C 0x0DD2 direccion de lectura (bit 6 a cero)
+C 0x0DDC el tile de la izquierda...
+C 0x0DE1 ...y el de la derecha
+C 0x0DE6 la fila de abajo, 32 tiles mas alla
+C 0x0DF1 cada tile, sus dos bytes de propiedades (0x0E33)
+L 0x0E1B lee_suelo_uno             Un solo sprite: la fila de los pies, 30 tiles mas abajo
+D 0x0E33 0x1033 tiles_propiedades Dos bytes de propiedades por cada uno de los 256 tiles: suelo, pared, escalera, puerta
+L 0x1033 dir_persona               HL = la direccion en la tabla de nombres de la cabeza de la persona; (ix+0x14) la de los pies
+C 0x1033 la fila: (Y + 3) / 8 por 32
+C 0x103F la columna, segun mire a un lado o al otro
+C 0x104A la X del sprite (o la del segundo sprite si esta agachado)
+C 0x1069 sobre la tabla de nombres que se ve (la otra de 0xC001)
+C 0x1076 cuatro filas mas abajo: los pies
+C 0x1083 (ix+0x14/0x15): la direccion de los pies
+L 0x108B suelo_persona             (ix+0xC) = la propiedad del suelo que pisa la persona
+C 0x108B con un solo sprite, el tile de 0xC05C o 0xC05E
+C 0x109A en el aire o saltando: 0xC067
+C 0x10A9 agachado: 0xC063
+C 0x10BD de pie: 0xC05F
+C 0x10CE el nibble alto
+C 0x10D7 mirando a la derecha, el de la derecha
+L 0x10E4 columna_vista             0xC08D = el sentido en que mira o anda la persona
+L 0x10F8 direcciones_libres        Quita de (ix+7) las direcciones que la pared no deja
+C 0x10FD lo que deja el tile de la cabeza (0xC068)
+C 0x1114 pared delante (bit 0 en 0xC05C, 0xC060 o 0xC064)?
+C 0x112C ...no se puede andar
+L 0x1135 sube_escalera             En el pie de una escalera y pulsando arriba o abajo, la persona la toma
+C 0x1135 ocupada en otra cosa: no
+C 0x113B (ix+0xC) bit 7: hay escalera
+C 0x1141 0xC04D: los mandos que mueven a esta persona
+C 0x1146 bit 1 de la escalera: baja
+C 0x1150 ya en la escalera
+C 0x115D el agente: el sonido de la escalera...
+C 0x1161 ...de subida (0x92) o de bajada (0x93)
+C 0x1168 al centro del tile
+C 0x116B empieza
+C 0x116F (ix+0xF): 9 cuadros por paso
+C 0x1177 el sentido de la escalera
+L 0x1183 en_ascensor               Si la persona esta en un ascensor, lo mueve con el mando o la espera
+C 0x1183 (ix+0x1A) = 0xFF: en ningun ascensor
+C 0x1187 bit 6: ya dentro
+C 0x118D (ix+0xC) bit 6: el suelo es un ascensor
+C 0x1192 que ascensor, por la columna
+C 0x119E un enemigo
+C 0x11AC C: la espera del ascensor
+C 0x11AF ascensor sin pintar (bit 6)
+C 0x11B5 entre dos plantas: el ruido del ascensor (0x90)...
+C 0x11BB ...si no suena la musica 0x82
+C 0x11C7 en las puertas de la cabina (0x10 o 0x42) no se mueve
+C 0x11D0 solo en una planta
+C 0x11D5 en un extremo (bits 2 y 3)...
+C 0x11DC ...y pulsando hacia donde ya no va: se queda
+C 0x11F2 la postura del agente
+C 0x11F7 pulsa arriba o abajo
+C 0x11FE el ascensor va hacia alli...
+C 0x1208 ...enseguida
+C 0x1210 bit 7: el agente va dentro y la vista le sigue
+L 0x1224 enemigo_en_ascensor       Un enemigo en un ascensor lo mueve hacia donde quiere ir
+C 0x1226 0xC17E: el ascensor del agente (su (ix+0x1A))
+D 0x1281 0x12A1 ascensor_columna  El ascensor de cada columna (0xFF ninguno, 0x0B o 0x0C: dos segun la altura)
+L 0x12A1 ascensor_de_persona       DE = desplazamiento de 13 bytes del ascensor bajo la persona; (ix+0x1A) su numero
+C 0x12A1 la columna de los pies
+C 0x12B2 columna 0x0B: el 2 o el 5 segun la altura
+C 0x12B6 columna 0x0C: el 0, el 1, el 4 o el 8 segun la altura
+C 0x12E5 por 13
+L 0x12F4 altura_persona            A = la planta (en pixeles / 8) de los pies de la persona, contada en el edificio
+D 0x131D 0x1333 sin_uso_altura    CODIGO SIN USO (22 bytes): la segunda mitad de 0x12F4 repetida (sbc hl,de ... ret). Nadie salta a 0x131D: no aparece en ninguna tabla ni en ningun call, jp o jr
+L 0x1333 bajo_cabina               La cabina baja sobre la persona: si la pilla de lleno queda aplastada; si solo de un lado, se aparta 4 pixeles
+C 0x1333 con un solo sprite no
+C 0x1338 con la vista arriba del todo (menos de 0x0B) no
+C 0x133E 0x42: de pie sobre el techo de una cabina
+C 0x1347 en el suelo de una planta (1-4)
+C 0x134C el suelo de la cabina (0x41) a la altura del pecho, a la izquierda?
+C 0x1354 y a la derecha?
+C 0x1360 de lleno: aplastado
+C 0x1367 solo de un lado: se aparta 4 pixeles
+L 0x13B3 contra_techo              Sobre el techo de la cabina y con el techo de la planta (0x04) o una puerta al pecho: aplastado
+L 0x13FA aplastado                 Aplastado: los sprites se juntan y el ascensor se para
+C 0x1410 su ascensor se para (bit 6) y la vista deja de seguirle (bit 7)
+L 0x1430 aplastado_cuenta          (ix+0xE) = 0x40 durante 0x60 cuadros, con el dibujo 0xB8
+C 0x144B un enemigo aplastado por el ascensor en el que va el agente...
+C 0x145D 300 puntos (00 03 00)
+L 0x1466 bajo_cabina_lleno         Aplastado de lleno: 16 pixeles mas abajo y el ascensor parado
+C 0x146A el sonido: 0x94 el agente, 0x95 un enemigo
+L 0x14B2 entra_puerta              Delante de una puerta y pulsando arriba: la persona entra
+C 0x14B2 ya entrando
+C 0x14B7 (ix+0xC) bit 5: hay puerta
+C 0x14D7 pulsa arriba
+C 0x14E3 el agente: el sonido de la puerta (0x86)
+C 0x14EF al centro del tile
+C 0x1502 (ix+0x11/0x12): donde reaparece
+C 0x1517 velocidad 0.25
+L 0x1528 al_centro                 Corre la X de la persona al centro del tile por el lado al que mira
+L 0x154E en_escalera               Si la persona esta en la escalera, su paso segun (ix+0x10) and 0x0F (tabla 0x155F)
+D 0x155F 0x1571 pasos_escalera    Los 9 pasos de la escalera
+L 0x1571 escalera_entra            Paso 0: espera y desaparece para pasar al otro piso
+D 0x15B3 0x15C3 escalera_salida   Donde reaparece la persona, por tipo de escalera: agente y enemigos
+L 0x15C3 escalera_anda             Pasos 1-6: cada 8 cuadros redibuja la escalera de la planta
+C 0x15D2 un enemigo
+C 0x15F2 el enemigo: tiles de 0x16B6 y 0x171A
+C 0x15ED 0xC056: la vista sigue al agente por la escalera
+L 0x1600 escalera_espera           Entre dos pasos
+L 0x1612 escalera_tiles            DE = los tiles del paso, por tipo de escalera (12 bytes cada uno)
+L 0x162E dentro_de_vista           Si HL cae fuera de la tabla de nombres que se ve, el actor desaparece (0x318D)
+L 0x1660 escalera_dibujo           (ix+0x16/0x17): el dibujo del paso, en la tabla de HL
+D 0x1686 0x174A escalera_trozos   Tiles de los pasos de la escalera
+L 0x174A escalera_sale             Paso 7: la persona aparece en el otro piso
+L 0x1780 escalera_fin              Paso 8: espera y vuelve a andar
+# ---------------------------------------------------------------- pantalla y VDP
+L 0x178C pantalla_titulo           Apaga, borra la VRAM y carga los graficos del titulo
+C 0x178C una pausa
+C 0x1792 los registros del VDP
+C 0x1795 los 16 KB de VRAM a cero
+C 0x179F los patrones y colores del titulo
+C 0x17A2 los sprites, comprimidos
+C 0x17AE la tabla de nombres a espacios
+C 0x17B9 los atributos de sprites a 0xF0 (fuera)
+C 0x17C4 pantalla encendida, sin interrupcion
+L 0x17C8 graficos_partida          Los patrones (0x645C) y colores (0x6F12) de la partida en los tres tercios de la pantalla
+L 0x1811 graficos_titulo           Los patrones (0x6000) y colores (0x6ED2) del titulo en los tres tercios
+L 0x185A sprites_a_vram            Copia los 21 sprites de 0xC20C a 0x3B00 empezando cada cuadro 7 mas alla
+C 0x185A 0xC091: el primero de este cuadro
+C 0x1867 la tabla de atributos de sprites
+C 0x1878 21 sprites de 4 bytes
+C 0x1888 al pasar el ultimo, vuelta al primero
+C 0x188C el proximo cuadro, 7 mas alla: asi parpadean en vez de desaparecer
+L 0x18A1 marcador                  Pinta las dos tablas de nombres: arriba los rotulos, abajo el marcador
+D 0x18E1 0x1901 rotulo_jugadores  "   PLAYER-1 HI-SCORE PLAYER-2   "
+L 0x1901 borra_dos_filas           64 espacios desde HL
+L 0x1909 pie_pantalla              Las dos filas del pie (0x719F)
+L 0x1912 rotulo_arriba             El rotulo de los jugadores: entero con dos jugadores, solo 20 letras con uno
+L 0x1927 vidas                     Una figura por vida que queda, menos la que se juega
+L 0x193B ronda_marcador            El numero de ronda en dos cifras
+L 0x194F nmi_pausa                 El boton de pausa: cambia 0xC002 si han pasado 15 cuadros y se esta jugando
+C 0x1950 15 cuadros desde la ultima vez
+C 0x195B en el titulo no
+C 0x1962 ni en la demostracion
+C 0x1969 pausa / sigue
+L 0x1973 espera_pausa              En pausa calla el sonido y espera
+L 0x1982 lee_mandos                Lee los mandos (con el teclado SK-1100, tambien las teclas)
+C 0x1982 0xC000 distinto de 0: no hay teclado
+C 0x1988 0xDC: arriba, abajo, izquierda, derecha y botones del mando 1
+C 0x198B dos jugadores en mandos distintos...
+C 0x1994 ...el mando 2: sus bits de arriba y abajo estan en 0xDC bits 6-7
+C 0x199E bits 6 y 7: los dos botones juntos
+C 0x19A1 boton 1 del mando 1
+C 0x19AF y los del mando 2
+L 0x19BF lee_teclado               Con el teclado: la fila 7 son los mandos, y unas teclas hacen lo mismo
+C 0x19C3 fila 7 del teclado: los mandos
+L 0x1AB8 pausa_larga               Dos vueltas de 65535
+L 0x1AC5 mira_teclado              Programa el 8255 del teclado y mira si contesta (0xC000 = 0: hay teclado)
+C 0x1AC5 el 8255: puerto A y B de entrada, C de salida
+L 0x1AD7 espera_cuadro             Espera a la proxima interrupcion
+L 0x1AE1 pantalla_sin_int          Registro 1 = 0xC2: pantalla encendida, sprites de 16x16, sin interrupcion
+L 0x1AEC pantalla_con_int          Registro 1 = 0xE2: pantalla encendida y con interrupcion
+L 0x1AF7 pantalla_apagada          Registro 1 = 0x82: pantalla apagada
+L 0x1B02 llena_vram                Escribe A BC veces desde la direccion HL de la VRAM
+L 0x1B13 registros_vdp             Los 8 registros del VDP desde 0x1B24
+D 0x1B24 0x1B2C regs_vdp          Graphics II: nombres 0x3800, colores 0x2000, patrones 0x0000, atributos 0x3B00, sprites 0x1800
+L 0x1B2C vram_escribe              Direccion de escritura HL en el VDP
+L 0x1B39 registro_vdp              Registro C del VDP = B
+L 0x1B46 estado_vdp                Lee el estado del VDP
+L 0x1B49 copia_vram                Copia BC bytes de HL a la VRAM en DE
+L 0x1B59 pon_tile                  Escribe A en la direccion HL de la VRAM
+L 0x1B63 borra_actores             0xC0A0-0xC20B a cero: los 13 actores
+L 0x1B71 apaga_luces               A oscuras: pone negro el color de los 38 tiles de 0x1BC6 en los tres tercios
+D 0x1BC6 0x1C38 tiles_luz         Los 38 tiles que se apagan con la lampara: posicion en la tabla de colores (dos bytes) y color a oscuras
+L 0x1C38 enciende_luces            Devuelve a los 38 tiles sus colores (0x1CDB) en los tres tercios
+L 0x1CB2 descomprime               Copia a la VRAM en DE BC bytes comprimidos de HL
+C 0x1CB7 la cuenta
+C 0x1CCC la cuenta de literales
+D 0x1CDB 0x1D51 colores_luz       Los colores con luz de los 38 tiles, comprimidos
+L 0x1D51 ronda_bcd                 D:E = la ronda + 1 en dos cifras
+L 0x1D66 estado_libre              Estado 0: actor libre, nada que hacer
+
+C 0x0B04 sin animar: nada
+C 0x0B0B aun no toca
+C 0x0B0C la cuenta a cero
+C 0x0B13 el ultimo paso de la secuencia?
+C 0x0B16 no: el paso siguiente
+C 0x0B1B el paso a 0
+C 0x0B20 un paso mas
+C 0x0B26 el personaje: bits 0-1 de (ix+0xD)
+C 0x0B2E por 16
+C 0x0B36 la secuencia, bits 3-6...
+C 0x0B38 ...por 2: su palabra
+C 0x0B3E el puntero a la secuencia
+C 0x0B43 (ix+0xA): cuadros por paso
+C 0x0B48 (ix+0xB): el ultimo paso
+C 0x0B4D el tercer byte al bit 2
+C 0x0B53 de (ix+0xD): uno o dos sprites
+C 0x0B59 HL: el tercer byte de la secuencia
+C 0x0B63 los pasos...
+C 0x0B65 ...por 4 bytes: la mitad de la tabla
+C 0x0B72 mirando a la izquierda: la segunda mitad
+C 0x0B76 el paso...
+C 0x0B7C ...por 4, mas 1
+C 0x0B81 sus cuatro bytes
+C 0x0B88 color del primer sprite
+C 0x0B92 color del segundo
+C 0x0B99 los pasos...
+C 0x0B9A ...por 2 bytes
+C 0x0BA7 a la izquierda: la segunda mitad
+C 0x0BAB el paso...
+C 0x0BB0 ...por 2, mas 1
+C 0x0BB7 el patron
+C 0x0BBC el color
+C 0x0D9E ocupado: solo el ascensor
+C 0x0DB3 solo el ascensor
+C 0x0DC6 un sprite: una fila
+C 0x0DCB la lampara cayendo...
+C 0x0DCF ...tambien una fila
+C 0x0DD3 la direccion baja...
+C 0x0DD6 ...y la alta, sin bits de escritura
+C 0x0DDA tiempo para el VDP
+C 0x0DDE a 0xC057, 0xC05B, 0xC05F...
+C 0x0DE3 a 0xC059, 0xC05D, 0xC061...
+C 0x0DEE las 7 filas
+C 0x0DF0 interrupciones otra vez
+C 0x0DF4 14 tiles
+C 0x0DFA un sprite: 2
+C 0x0E01 la lampara: 2
+C 0x0E05 el tile
+C 0x0E09 por 2
+C 0x0E0B la tabla 0x0E33
+C 0x0E0F sus dos bytes sustituyen al tile y a su hueco
+C 0x0E15 los 14
+C 0x0E17 la propiedad que pisa
+C 0x0E1D a 0xC05B
+C 0x0E21 30 tiles mas alla...
+C 0x0E28 ...y 2 mas: la fila de abajo
+C 0x0E2E a 0xC05B
+
+C 0x1036 + 3...
+C 0x1038 ...redondeado a la fila (Y / 8 * 8)
+C 0x103D por 4: fila * 32
+C 0x1046 mirando a la izquierda, +3
+C 0x1048 a la derecha, +4
+C 0x104D saltando...
+C 0x1053 ...y no es el agente...
+C 0x105B ...la X del segundo sprite
+C 0x105F X + 3 o 4...
+C 0x1060 ...entre 8: la columna
+C 0x1068 fila * 32 + columna
+C 0x106F se dibuja en la 0x3C00: se ve la 0x3800
+C 0x1073 si no, se ve la 0x3C00
+C 0x1077 4 filas (128 bytes) mas abajo
+C 0x107E mirando a la derecha...
+C 0x1082 ...un tile mas alla
+C 0x1089 HL: la cabeza
+C 0x108F un solo sprite
+C 0x1098 la lampara
+C 0x109D bit 0: aun no pisa
+C 0x10A3 bit 5: cayendo
+C 0x10AC bit 1: agachado
+C 0x10B5 el agente de pie: tambien 0xC067
+C 0x10BB los enemigos de pie: 0xC05F
+C 0x10C5 hacia donde mira
+C 0x10CA a la derecha, 0xC05C
+C 0x10CC a la izquierda, 0xC05E
+C 0x10DD el de la derecha
+C 0x10E0 (ix+0xC): la propiedad del suelo
+C 0x10E8 sin saltar, hacia donde mira
+C 0x10EA saltando, hacia donde va...
+C 0x10EF ...si va hacia algun lado
+C 0x1104 mirando a la izquierda: el de la izquierda
+C 0x1109 bits 0-3: las direcciones que deja
+C 0x110B arriba y abajo siempre
+C 0x1110 lo que pide, menos lo que no deja
+C 0x1117 andando a la derecha?
+C 0x111D el de la derecha
+C 0x111F tres filas, de 4 en 4 bytes
+C 0x1124 bit 0: pared
+C 0x1129 las tres
+C 0x112F sin izquierda ni derecha
+C 0x1138 agachado, saltando o fuera del suelo
+C 0x1140 sin escalera
+C 0x1148 la de subida: arriba
+C 0x114A no pulsa
+C 0x114D la de bajada: abajo
+C 0x1158 el agente?
+C 0x115B un enemigo: sin sonido
+C 0x1173 (ix+7) = 1: arriba
+C 0x117A bit 0 de la escalera: a la derecha o a la izquierda
+C 0x117F hacia donde mira
+C 0x118B ya dentro
+C 0x1191 no hay ascensor
+C 0x1195 L: la postura
+C 0x11A1 B: lo que pisa
+C 0x11A6 IX: su ascensor
+C 0x11B3 sin pintar: arranca si esta en una planta
+C 0x11B9 parado en una planta: sin ruido
+C 0x11CA en la puerta de la cabina no
+C 0x11CE en la cabina vacia no
+C 0x11D3 entre plantas: nada
+C 0x11D8 bits 2-3: arriba o abajo del todo
+C 0x11DA en medio
+C 0x11DF lo que pulsa (arriba/abajo)
+C 0x11E2 el extremo en el que esta...
+C 0x11E7 ...a los bits 0-1
+C 0x11E9 pide ir mas alla?
+C 0x11EC espera larga y nada
+C 0x11F5 agachado o cayendo: no manda
+C 0x11FC sin pulsar
+C 0x1202 el sentido nuevo
+C 0x1205 (ix+3) bits 0-1
+C 0x120B la espera a menos de 8
+C 0x1214 hecho
+C 0x1217 la espera larga se acabo?
+C 0x1219 si: el ascensor sigue al agente
+C 0x121E sin espera
+C 0x121F ...arranca con el
+C 0x1224 H = 0
+C 0x122B el agente no esta en ninguno
+C 0x1230 el agente esta en otro
+C 0x1232 el agente esta en la cabina...
+C 0x1237 ...(0x40 o 0x41): el que manda es el
+C 0x123B si no, H = 1: el agente va encima
+C 0x1240 en la cabina vacia no
+C 0x1249 IX: su ascensor
+C 0x124F sin pintar
+C 0x1256 entre plantas
+C 0x125B el enemigo agachado o cayendo
+C 0x1262 su mando no pide nada
+C 0x1268 el sentido nuevo
+C 0x1271 la espera a menos de 8
+C 0x1278 el agente no va
+C 0x127A la vista sigue al agente
+C 0x12A4 de 0 a 31
+C 0x12A9 la tabla 0x1281
+C 0x12AE ninguno
+C 0x12BD por encima de 0x60: el 0
+C 0x12C1 por encima de 0x78: el 1
+C 0x12C5 por encima de 0x96: el 4
+C 0x12C9 si no, el 8
+C 0x12DB por encima de 0x84: el 2
+C 0x12DF si no, el 5
+C 0x12E8 A * 13 = A * 16 - A - 2A
+C 0x12F0 DE = el desplazamiento
+C 0x12F4 HL = (ix+0x14), la direccion de los pies
+C 0x12FD la tabla que se ve...
+C 0x1304 ...0x3C40 o 0x3840
+C 0x1307 menos el principio de la vista
+C 0x1309 la fila: H * 8...
+C 0x130F ...y los tres bits altos de L
+C 0x1317 D = la fila en la vista
+C 0x1318 mas la vista
+
+C 0x1345 0: nada
+C 0x1349 5 o mas: otra cosa
+C 0x134A D: bit 0 izquierda, bit 1 derecha
+C 0x1353 bit 0
+C 0x135B bit 1
+C 0x135F ninguno: nada
+C 0x1365 solo la izquierda?
+C 0x136A B = +4
+C 0x1370 la X en el tile: 4 justo...
+C 0x1374 ...mas: se ajusta
+C 0x1376 menos: se corre
+C 0x1378 solo la derecha
+C 0x137C en el centro justo
+C 0x1380 poco: se ajusta
+C 0x1382 B = -4
+C 0x1384 se corre 4 pixeles...
+C 0x1388 ...los dos sprites
+C 0x138E y mira otra vez
+C 0x1391 aun asi: aplastado
+C 0x1398 mirando a la izquierda: aplastado
+C 0x139D mirando a la derecha?
+C 0x13A1 aplastado
+C 0x13A4 la X al principio del tile...
+C 0x13A9 ...mas 4 o menos 4
+C 0x13B0 y mira otra vez
+C 0x13B6 el techo de la planta (4) a la izquierda?
+C 0x13BA o una puerta (bit 5)?
+C 0x13C1 a la derecha?
+C 0x13C7 nada: sigue
+C 0x13CC aun no pisa
+C 0x13CE de pie: los sprites 8 mas abajo
+C 0x13DE B = 1, C = 0x95: un enemigo
+C 0x13E7 el agente?
+C 0x13EA B = 0, C = 0x94
+C 0x13F2 (ix+0xD) bits 0-1: el dibujo de aplastado
+C 0x13F7 el sonido
+C 0x13FD el de arriba baja 8...
+C 0x1405 ...y el de abajo sube 8: queda la mitad
+C 0x140E agachado: sin parar el ascensor
+C 0x1412 el ascensor de la persona...
+C 0x1416 ...(ix+0x1A)...
+C 0x141F ...por 13
+C 0x1426 parado
+C 0x142A y sin seguir al agente
+C 0x1434 un solo sprite
+C 0x1438 quieto
+C 0x1440 la animacion 0xB8
+C 0x144A el agente: nada mas
+C 0x144E en el ascensor del agente?
+C 0x1452 y el agente...
+C 0x1456 ...dentro de la cabina (0x40-0x43)...
+C 0x145A ...y no encima (0x42)
+C 0x1472 el agente
+C 0x147C el dibujo
+C 0x1480 el sonido
+C 0x1487 agachado: como contra el techo
+C 0x148A 16 pixeles mas abajo
+C 0x1492 sus pies, 4 filas mas arriba en la tabla
+C 0x149A su ascensor...
+C 0x14A5 ...parado
+C 0x14A9 y sin seguir al agente
+C 0x14AF la cuenta
+C 0x14BB la puerta?
+C 0x14C1 agachado, saltando o en el aire: no
+C 0x14C5 bit 1 de la puerta: solo para el agente
+C 0x14CB solo para enemigos
+C 0x14D0 un enemigo, en la del agente: no
+C 0x14D3 la del agente...
+C 0x14D6 ...un enemigo no
+C 0x14DC no pulsa arriba
+C 0x14E1 un enemigo: sin sonido
+C 0x14E8 la muerte del agente no se corta
+C 0x14F2 la X
+C 0x14F6 el lado de la puerta
+C 0x14FB 3 a la izquierda...
+C 0x1500 ...o 3 a la derecha
+C 0x1508 y la Y
+C 0x150E mira hacia la puerta
+C 0x1514 y anda hacia ella
+C 0x151B animando
+C 0x1523 la cuenta a cero
+C 0x152B la X dentro del tile
+C 0x1531 mira a la derecha?
+C 0x1538 a la izquierda: 5 o mas...
+C 0x153C ...4 mas
+C 0x1541 a la derecha: menos de 4...
+C 0x1545 ...4 menos
+C 0x154A los dos sprites
+C 0x1552 no esta en la escalera
+C 0x1556 el paso
+C 0x1558 la tabla 0x155F
+C 0x155E al paso
+C 0x1574 aun no
+C 0x1575 la tabla de los enemigos (0x15BB)
+C 0x1578 el tipo de escalera...
+C 0x157D ...por 2
+C 0x1587 un enemigo
+C 0x1589 la del agente (0x15B3)
+C 0x158D (ix+0x11): la X de salida
+C 0x1592 (ix+0x12): la Y de salida, relativa
+C 0x1599 quieto
+C 0x159D los sprites fuera de la pantalla (0xFE)
+C 0x15AB al paso 1
+C 0x15AE enseguida
+C 0x15C6 entre pasos
+C 0x15C8 8 cuadros por paso
+C 0x15DA los tiles del agente en la escalera
+C 0x15E0 hacia donde va la escalera...
+C 0x15E8 ...en la tabla 0x16E6
+C 0x15F8 los tiles del enemigo
+C 0x1603 aun dentro de la vista?
+C 0x160B redibujar
+C 0x160D bit 7 de (ix+0xD): pintar este paso
+C 0x1615 el tipo de escalera...
+C 0x1617 ...por 12
+C 0x161F el paso...
+C 0x1625 ...por 2
+C 0x162B DE = el desplazamiento del paso
+C 0x162E la nueva direccion en la tabla que se dibuja
+C 0x1631 DE: la direccion
+C 0x1633 el final de la vista...
+C 0x163E ...en la tabla de 0x3C00
+C 0x1640 0x2C0 mas alla
+C 0x1648 pasado: fuera
+C 0x164C el principio...
+C 0x164D ...0x40 mas alla
+C 0x165A antes: fuera
+C 0x165C dentro
+C 0x1663 el tipo de escalera...
+C 0x1665 ...por 4
+C 0x166B el paso...
+C 0x1671 ...entre 2...
+C 0x1674 ...por 16
+C 0x167C (ix+0x16/0x17): los tiles de este paso
+C 0x1682 el paso siguiente
+
+C 0x174D aun no
+C 0x174E reaparece en (ix+0x11), (ix+0x12)
+C 0x1754 los dos sprites
+C 0x175D el de abajo, 16 mas abajo
+C 0x1764 redibujar
+C 0x1767 al paso 8
+C 0x176A anda hacia abajo...
+C 0x176E ...8 cuadros
+C 0x1772 hacia el lado de la escalera
+C 0x177D sus patrones
+C 0x1783 aun no
+C 0x1785 quieto y fuera de la escalera
+C 0x178F baja la peticion del VDP
+C 0x17A8 64 patrones de 16x16
+C 0x17B1 768 tiles
+C 0x17BC los 128 bytes
+C 0x17CB el primer tercio
+C 0x17D7 el segundo
+C 0x17E3 el tercero
+C 0x17EF colores del primer tercio
+C 0x17FB del segundo
+C 0x1807 del tercero
+C 0x1814 primer tercio
+C 0x1820 segundo
+C 0x182C tercero
+C 0x1838 colores
+C 0x185D por 4 bytes
+C 0x1862 en la copia de 0xC20C
+C 0x186E escritura
+C 0x1872 tiempo para el VDP
+C 0x187B 4 bytes
+C 0x187E al VDP
+C 0x1884 el siguiente
+C 0x1891 guarda
+C 0x1894 da la vuelta en 21
+C 0x189C vuelta al primero de la copia
+C 0x18A4 las filas de arriba de las dos tablas
+C 0x18B0 el pie, en las dos tablas
+C 0x18B9 el edificio
+C 0x18BF el rotulo de arriba
+C 0x18C8 las vidas, en las dos
+C 0x18D4 la ronda, en las dos
+C 0x1906 espacios
+C 0x190F 64 bytes
+C 0x1918 dos jugadores?
+C 0x191C entero
+C 0x1921 solo PLAYER-1 HI-SCORE
+C 0x192A en la demostracion no
+C 0x1931 menos la que se juega
+C 0x1932 ninguna mas: nada
+C 0x1936 el tile de la vida (0xE2)
+C 0x193E las decenas...
+C 0x1940 ...si no son 0
+C 0x1943 en ASCII
+C 0x1949 las unidades
+C 0x1955 demasiado pronto
+C 0x1958 la cuenta a cero
+C 0x196C cambia
+C 0x1970 la NMI acaba con ei / ret
+C 0x1977 sin pausa
+C 0x1978 calla el sonido
+C 0x197F hasta que se quite la pausa
+C 0x1992 un jugador o le toca al 1
+C 0x1996 los bits 6-7 de 0xDC (arriba y abajo del 2)...
+C 0x1999 ...pasan a los bits 0-1 junto a los de 0xDD
+C 0x19A3 boton 1 pulsado (bit a 0)...
+C 0x19A7 ...bit 6: un boton
+C 0x19A9 boton 2
+C 0x19B1 boton 1 del mando 2
+C 0x19B5 bit 7
+C 0x19B7 boton 2 del mando 2
+C 0x1B03 el valor
+C 0x1B04 la direccion
+C 0x1B07 tiempo para el VDP
+C 0x1B0A una vez
+C 0x1B0F BC veces
+C 0x1B16 desde el registro 0
+C 0x1B18 ocho registros
+C 0x1B1A el valor
+C 0x1B1B al registro C
+C 0x1B21 los 8
+
+C 0x19C2 B bit 0: le toca al jugador 2
+C 0x19C5 la fila 7 del teclado...
+C 0x19C7 ...son los mandos
+C 0x19CC jugador 1: el mando 1
+C 0x19CE jugador 2: el mando 2, en 0xDD...
+C 0x19D0 ...con arriba y abajo en los bits 6-7 de 0xDC
+C 0x19D8 bits 6 y 7 a 1: sin botones
+C 0x19DD la fila 7 otra vez
+C 0x19E1 boton 1 del mando 1...
+C 0x19E5 ...bit 6
+C 0x19E7 boton 2 del mando 1
+C 0x19ED los del mando 2
+C 0x19F3 bit 7
+C 0x19FC jugador 1 o 2: teclas distintas
+C 0x1A02 jugador 2: fila 5, bit 3 de 0xDD...
+C 0x1A0A ...boton 1
+C 0x1A0E fila 6, bit 2 de 0xDD...
+C 0x1A16 ...boton 2
+C 0x1A1A fila 1, bit 2 de 0xDC...
+C 0x1A22 ...izquierda
+C 0x1A24 fila 1, bit 3...
+C 0x1A28 ...abajo
+C 0x1A2C fila 3, bit 2...
+C 0x1A34 ...derecha
+C 0x1A38 fila 2, bit 1...
+C 0x1A40 ...arriba
+C 0x1A46 jugador 1: fila 2, bit 4...
+C 0x1A4E ...boton 1
+C 0x1A52 fila 3, bit 4...
+C 0x1A5A ...boton 2
+C 0x1A5E fila 4, bit 5...
+C 0x1A66 ...abajo
+C 0x1A6A fila 5, bit 5...
+C 0x1A72 ...izquierda
+C 0x1A76 fila 6, bit 5...
+C 0x1A7E ...derecha
+C 0x1A80 fila 6, bit 6...
+C 0x1A84 ...arriba
+C 0x1A88 las teclas de empezar: fila 2, bit 4...
+C 0x1A90 ...bit 6 (un jugador)
+C 0x1A94 fila 3, bit 4...
+C 0x1A9C ...tambien bit 6
+C 0x1AA0 fila 5, bit 3 de 0xDD...
+C 0x1AA8 ...bit 7 (dos jugadores)
+C 0x1AAC fila 6, bit 2 de 0xDD...
+C 0x1AB4 ...bit 7
+C 0x1AB6 los mandos, a nivel bajo como el puerto
+
+C 0x1AB8 dos vueltas
+C 0x1ABA de 65535
+C 0x1ABD una menos
+C 0x1AC0 hasta 0
+C 0x1AC2 las dos
+C 0x1AC7 al control del 8255 (puerto 0xDF)
+C 0x1ACA 0xC000 = 0 de entrada
+C 0x1ACD fila 0 al puerto C (0xDE)...
+C 0x1ACF ...y se lee de vuelta
+C 0x1AD2 lee 0: hay 8255, hay teclado
+C 0x1AD3 sin teclado el puerto no guarda nada: 0xC000 distinto de 0
+C 0x1ADA 0xC04C a cero...
+C 0x1ADC ...hasta que la interrupcion lo pone a 0xFF
+C 0x1AE4 al VDP...
+C 0x1AE6 ...registro 1
+C 0x1AEF el valor...
+C 0x1AF1 ...al registro 1
+C 0x1AFA el valor...
+C 0x1AFC ...al registro 1
+C 0x1B31 los 14 bits...
+C 0x1B33 ...bit 6: escritura
+C 0x1B3C el valor
+C 0x1B3F registro C con el bit 7
+C 0x1B43 sin tocar nada
+C 0x1B46 el estado (y la interrupcion atendida)
+C 0x1B4A la direccion DE de escritura
+C 0x1B4D tiempo para el VDP
+C 0x1B4F un byte...
+C 0x1B50 ...al VDP
+C 0x1B53 BC veces
+C 0x1B5A la direccion
+C 0x1B5D tiempo para el VDP
+C 0x1B60 el tile
+C 0x1B69 364 bytes
+C 0x1B6E a cero
+C 0x1B71 la tabla de los 38 tiles
+C 0x1B74 38
+C 0x1B76 su sitio en la tabla de colores (alto y bajo)
+C 0x1B7A el color a oscuras
+C 0x1B7C en el primer tercio (0x2000)
+C 0x1B82 los 8 bytes del tile
+C 0x1B85 del mismo color
+C 0x1B89 al siguiente de la tabla
+C 0x1B8B los 38
+C 0x1B98 en el segundo tercio
+C 0x1BB4 en el tercer tercio
+C 0x1C3A los colores con luz, comprimidos
+C 0x1C3D la tabla de los 38
+C 0x1C43 su sitio
+C 0x1C4B en el primer tercio
+C 0x1C51 8 bytes
+C 0x1C54 descomprimidos
+C 0x1C57 el siguiente trozo
+C 0x1C58 la entrada siguiente (3 bytes)
+C 0x1C5F los 38
+C 0x1C72 en el segundo tercio
+C 0x1C99 en el tercer tercio
+C 0x1CB3 la direccion DE de escritura
+C 0x1CBA bit 7: literales
+C 0x1CBC el byte que se repite
+C 0x1CBE al VDP
+C 0x1CC0 guarda el byte
+C 0x1CC1 uno menos del total
+C 0x1CC4 todo copiado
+C 0x1CC6 la cuenta
+C 0x1CC7 D veces
+C 0x1CC9 el siguiente bloque
+C 0x1CCF un literal
+C 0x1CD0 al VDP
+C 0x1CD5 todo copiado
+C 0x1CD7 D literales
+C 0x1D53 la ronda...
+C 0x1D56 ...mas 1
+C 0x1D57 menos de 10: una cifra
+C 0x1D5B restando 10...
+C 0x1D5F ...se cuentan las decenas
+C 0x1D62 se ha pasado una vez
+C 0x1D64 E = las unidades
+L 0x1D67 estado_agente               Estado 1, el agente: mandos, suelo, planta, fogonazo, escalera, disparo y choques
+C 0x1D67 vivo?
+C 0x1D6D entrando por una puerta o en la escalera: nada de mandos
+C 0x1D74 los mandos del jugador...
+C 0x1D77 ...son los que mueven a esta persona (0xC04D)
+C 0x1D7A y los del cuadro anterior (0xC04E)
+C 0x1D80 anda, salta, se agacha o dispara
+C 0x1D83 ha muerto en el intento?
+C 0x1D88 lo que pisa
+C 0x1D8B cayendo: nada mas
+L 0x1D93 agente_sigue                El fogonazo del disparo, la escalera, el choque con las balas y con los enemigos
+C 0x1D93 0xC08F bit 7: hay fogonazo
+C 0x1D9E la puerta
+C 0x1DA1 toca algun enemigo?
+L 0x1DA5 agente_nace                 El agente entra en juego: sus dos sprites y su estado inicial
+C 0x1DA5 0xC099: reaparece tras perder una vida
+C 0x1DAB en la primera ronda...
+C 0x1DAF ...ya lo puso la entrada en la azotea
+C 0x1DB1 sus sprites en la azotea
+L 0x1DB6 agente_reaparece           Tras perder una vida, o al volver a las puertas, aparece en la X de 0xC04B
+C 0x1DC3 hecho
+C 0x1DC6 dos sprites
+L 0x1DCA agente_listo                Velocidades y animacion iniciales; mira lo que pisa
+L 0x1DD4 sprites_iniciales           Los 8 bytes de 0x1E05 a su hueco de sprites (IY)
+L 0x1DE0 actor_parado                Velocidad 0.5 en los dos ejes, sin animacion, vivo, en el aire y mirando a la derecha
+C 0x1DE1 la parte decimal de la velocidad X y la Y...
+C 0x1DE7 ...0.5 (0x80)
+C 0x1DEF sin animacion
+C 0x1DF3 vivo
+C 0x1DF7 (ix+0xE) = 1: aun no pisa
+C 0x1DFC dos sprites
+C 0x1E00 mirando a la derecha
+L 0x1E15 fogonazo                    El fogonazo del arma junto al agente durante 0xC08F cuadros
+C 0x1E1A acabado
+C 0x1E1C ocupado en otra cosa...
+C 0x1E23 ...o en la escalera: se quita
+C 0x1E2A parado: no se mueve el fogonazo
+C 0x1E30 el patron del fogonazo
+C 0x1E33 patron 0xE4 mirando a la izquierda...
+C 0x1E3B ...o 0xE8 a la derecha
+C 0x1E3E la X del segundo sprite del agente
+L 0x1E4A fogonazo_cuenta             Un cuadro menos; el color cambia cada 16
+C 0x1E57 blanco o negro
+L 0x1E5B fogonazo_fin                Borra los dos sprites del fogonazo
+L 0x1E6D estado_bala_agente          Estados 2 y 6, la bala del agente: sale del arma y vuela hasta una pared o la lampara
+C 0x1E6D ya volando?
+C 0x1E75 el agente (actor 7, 0xC164)
+C 0x1E79 C = la altura del arma segun la postura
+C 0x1E7E sus sprites, en 0xC228
+C 0x1E8A la bala, a la altura del arma...
+C 0x1E8F ...y 8 por encima
+C 0x1E95 hacia donde mira el agente
+L 0x1E9F bala_vuela                  La bala ya ha chocado?
+L 0x1EA6 bala_mira                   Lo que hay delante de la bala
+C 0x1EA9 ya chocada: se apaga
+C 0x1EB0 propiedad 3: la lampara
+C 0x1EB7 0xC05C o 0xC05E segun hacia donde vaya
+C 0x1EC4 una pared (0x10)?
+C 0x1ECB B = -3
+L 0x1ECF bala_derecha                Igual hacia la derecha
+L 0x1EDA bala_suelo                  Los suelos 1 a 3 tambien la paran
+L 0x1EE0 bala_choca                  El ruido del choque (0x89) y la bala se queda en el sitio
+C 0x1EE0 si no suena la musica 0x82
+L 0x1EF6 bala_lampara                Le da a la lampara: si no esta ya a oscuras, cae
+C 0x1EF6 la planta ya a oscuras
+C 0x1EFB 0xC208: la lampara ya cae
+C 0x1F01 su bit en 0xC032
+C 0x1F04 la lampara: los sprites de 0xC250, a la altura de la bala
+C 0x1F0D 8 pixeles a un lado
+C 0x1F26 la lampara es el actor 12 (0xC1F0)
+C 0x1F2A cae hacia abajo
+C 0x1F4B la animacion 0x18
+C 0x1F55 pone sus patrones
+C 0x1F5A estado 4 (cayendo), 0x40 cuadros
+C 0x1F6B el sonido 0x8A
+L 0x1F72 bala_apaga                  La bala se apaga al acabar su cuenta
+L 0x1F83 bala_sale                   Pone la bala en marcha: velocidad 2 hacia (A), un sprite, sin animacion
+L 0x1FA9 bala_para                   La bala se para: 16 cuadros y desaparece
+L 0x1FCC altura_arma                 C = la altura del arma de la persona IX segun su postura (tabla 0x1F79 o 0x1F7E)
+L 0x1FE3 estado_bala_enemigo         Estados 3, 5 y 7, las balas de los enemigos: salen del enemigo 5 actores mas alla
+C 0x1FE9 su tirador: 5 actores despues (140 bytes)
+C 0x1FF3 que enemigo es: 0 a 3
+C 0x1FFF sus sprites, desde 0xC230
+C 0x2014 de pie la bala sale 8 mas arriba...
+C 0x201A ...agachado, 3 mas abajo
+L 0x202D bala_enemigo_vuela          La bala ya ha chocado?
+L 0x2034 bala_enemigo_mira           Lo que hay delante: pared o suelo la paran
+L 0x205D bala_enemigo_derecha        Igual hacia la derecha
+L 0x2069 bala_enemigo_suelo          El suelo 1 tambien la para
+L 0x2072 estado_lampara              Estado 4, la lampara cayendo: 0x40 cuadros; a 0x30 un sonido y al acabar la planta a oscuras
+C 0x2078 se sigue moviendo
+C 0x207B la cuenta
+C 0x2082 a 0x30...
+C 0x208D ...el sonido 0x97
+C 0x2092 al acabar...
+C 0x209E ...el golpe (0x98)
+L 0x20A3 lampara_rompe               Apaga las luces (0xC096 = 0x80) y la lampara desaparece
+L 0x20AB estado_enemigo_0A           Estados 0x0A-0x12, los enemigos: cada uno con su forma de moverse y luego lo comun
+C 0x20AB aun no ha salido
+C 0x20B2 su forma de andar
+L 0x20B7 estado_enemigo_0B           Enemigo de estado 0x0B
+L 0x20C3 estado_enemigo_0C           Enemigo de estado 0x0C
+L 0x20CF estado_enemigo_0D           Enemigo de estado 0x0D
+L 0x20DB estado_enemigo_0E           Enemigo de estado 0x0E
+L 0x20E7 estado_enemigo_0F           Enemigo de estado 0x0F
+L 0x20F3 estado_enemigo_10           Enemigo de estado 0x10
+D 0x1E05 0x1E15 agente_inicio     Los dos sprites del agente al empezar (Y, X, patron, color) y otros dos fuera
+D 0x1F79 0x1F83 bala_altura       La altura del arma segun la postura (de pie, agachado, saltando), a la derecha y a la izquierda
+
+L 0x0B23 pon_patrones                Pone en el hueco de sprites los patrones y colores del paso actual de la animacion
+C 0x1D6B no ha nacido aun
+C 0x1D70 bits 7 y 5 de (ix+0x10)
+C 0x1D7D (el boton se mira solo al pulsarlo)
+C 0x1D87 ha desaparecido
+C 0x1D8F bajo un ascensor: nada mas
+C 0x1D96 bit 7: hay fogonazo
+C 0x1D9B la escalera
+C 0x1DA9 si: en la X guardada
+C 0x1DAE la ronda 1...
+C 0x1DB9 la X guardada
+C 0x1DBC en los dos sprites
+C 0x1DC2 hecho
+C 0x1DCA velocidad y postura
+C 0x1DCD lo que pisa
+C 0x1DD0 y lo que hace en la planta
+C 0x1DD4 DE = IY: su hueco de sprites
+C 0x1DD7 8 bytes de 0x1E05
+C 0x1E18 la cuenta
+C 0x1E1F en el aire, agachado o saltando
+C 0x1E26 escalera o puerta
+C 0x1E35 mirando a la izquierda: 0xE4
+C 0x1E3D el patron
+C 0x1E44 y su Y
+C 0x1E4D un cuadro menos
+C 0x1E4E el bit 4 alterna cada 16
+C 0x1E52 0xC25F: el color del segundo sprite
+C 0x1E59 1 o 9: parpadea
+C 0x1E5E los 8 bytes de los dos sprites...
+C 0x1E64 ...a cero
+C 0x1E69 sin fogonazo
+C 0x1E71 ya en vuelo
+C 0x1E73 guarda la bala
+C 0x1E82 E = la X del segundo sprite del agente
+C 0x1E85 D = su Y
+C 0x1E8B X + la altura del arma
+C 0x1E8C la X de la bala
+C 0x1E90 la Y, 8 mas arriba
+C 0x1E98 la bala otra vez
+C 0x1E9A en marcha
+C 0x1EA3 chocada: se para
+C 0x1EB3 la lampara?
+C 0x1EBE mira a la derecha
+C 0x1EC0 el tile de la izquierda
+C 0x1EC2 B = +5
+C 0x1EC5 el nibble alto
+C 0x1EC7 una pared
+C 0x1ECF B = -5
+C 0x1ED8 B = +3
+C 0x1EDD suelo 1-3?
+C 0x1EDF no: sigue
+C 0x1EE5 sin sonido con la musica 0x82
+C 0x1EEC la X, pegada a la pared
+C 0x1EF3 se para
+C 0x1EFA a oscuras ya
+C 0x1F00 la lampara ya cae
+C 0x1F07 la Y de los dos sprites de la lampara
+C 0x1F1B la X
+C 0x1F21 la bala se queda ahi
+C 0x1F2E hacia abajo
+C 0x1F33 velocidad 0.5
+C 0x1F41 dos sprites
+C 0x1F51 sus sprites
+C 0x1F69 si suena la 0x82, sin sonido
+C 0x1F70 y la bala se para (0x1FA9)
+C 0x1F75 al acabar desaparece
+C 0x1F78 aun no
+C 0x1F83 hacia donde mira el tirador
+C 0x1F86 y hacia alli va
+C 0x1F89 velocidad 2.0
+C 0x1F91 un sprite
+C 0x1F9B viva
+C 0x1FA0 sin animacion
+C 0x1FA3 volando
+C 0x1FAA quieta
+C 0x1FB3 un sprite
+C 0x1FBD el dibujo del impacto
+C 0x1FC1 chocada
+C 0x1FC5 16 cuadros
+C 0x1FCC la postura
+C 0x1FCF bits 0-2
+C 0x1FD4 a la derecha
+C 0x1FDD a la izquierda
+C 0x1FE1 C = la altura
+L 0x20FF estado_enemigo_11           Enemigo de estado 0x11
+L 0x210B estado_enemigo_12           Enemigo de estado 0x12
+C 0x2112 su forma de andar
+L 0x2115 enemigo_comun               Lo comun de los enemigos: su mando virtual, suelo, planta, escalera, balas y choques
+C 0x2115 entrando por una puerta o en la escalera: sin mando
+C 0x211C el mando virtual que ha decidido (0xC051)...
+C 0x211F ...es el que mueve a la persona
+C 0x2122 y el del cuadro anterior (0xC052)
+C 0x2128 anda, salta, se agacha o dispara, como el agente
+C 0x212B ha muerto en el intento?
+C 0x2130 lo que pisa
+C 0x2133 cayendo: nada mas
+L 0x213C enemigo_sigue               Escalera, balas del agente y choque con el agente
+C 0x2142 le da una bala del agente?
+L 0x2146 enemigo_sale                Saca un enemigo por la puerta 0xC090 de las que se ven, sin contar las rojas
+C 0x2146 guarda su estado...
+C 0x214C ...mientras se limpia el actor...
+C 0x214F ...y lo devuelve
+C 0x2155 cuantas puertas buenas hay que pasar: 0xC090 + 1
+C 0x215C 0xC08C: la puerta que se mira (0-117)
+L 0x2160 busca_puerta                Cada 16 puertas, la palabra de bits de puertas rojas de 0xC038
+C 0x2164 la palabra de las 16 puertas siguientes
+L 0x216D mira_puerta                 El bit de esta puerta: las rojas no sirven
+C 0x216E el bit sale por el acarreo
+C 0x2175 sus datos (fila, columna, lado) a 0xC073
+C 0x217F esta en la vista? (filas 0x12 a 0x1F por debajo de la planta de arriba)
+C 0x2193 una buena menos...
+C 0x219B ...y es la que tocaba
+C 0x219E el enemigo sale por ella
+L 0x21A3 otra_puerta                 A la puerta siguiente; tras las 118 el hueco queda libre
+C 0x21AE ninguna sirve: no sale
+L 0x21B3 enemigo_en_puerta           Pone al enemigo en la puerta de 0xC073: sprites, posicion, sentido y la puerta abriendose
+C 0x21B6 los sprites de 0x1E0D (fuera de la pantalla)
+C 0x21BE la fila de la puerta, contada desde la vista...
+C 0x21C6 ...por 8, menos 7: la Y
+C 0x21D1 la columna por 8: la X
+C 0x21DA mira hacia fuera de la puerta
+C 0x21E6 velocidad X 0.25
+C 0x21F5 animando
+C 0x2203 en el suelo
+C 0x2207 vivo
+C 0x220B sus patrones
+C 0x220E aun escondido
+C 0x2216 la direccion de la puerta en la tabla de nombres
+C 0x2235 (ix+0x14): donde pintar la puerta
+C 0x223B la puerta, abierta hacia su lado
+C 0x2243 (ix+0x10) = 0x23: saliendo por la puerta
+C 0x2247 tarda 1 en pensar...
+C 0x2249 ...pero en la ronda 1, con tiempo...
+C 0x2256 ...y sin el agente en el ascensor: 10
+C 0x225F (ix+0x1B): cuadros hasta la proxima decision
+C 0x2262 su decision, a cero
+C 0x2272 en ningun ascensor
+L 0x2277 piensa_0A                   El enemigo 0x0A decide su mando virtual en su turno: tres tandas de reglas
+C 0x2277 cayendo o muerto: no piensa
+C 0x227D entrando o en la escalera: mando vacio
+C 0x228B solo en su turno (0xC09B and 3 = su hueco)...
+C 0x2298 ...y cuando se acaba su espera
+C 0x22A2 mando vacio
+C 0x22A6 D = donde esta el agente: arriba, abajo
+C 0x22AC 0xC08C: la posicion relativa
+C 0x22AF primera tanda (la primera regla que se cumple salta a la siguiente)
+L 0x22BA tanda_2_0A                  Segunda tanda de reglas del enemigo 0x0A
+L 0x22CB tanda_3_0A                  Tercera tanda de reglas del enemigo 0x0A
+L 0x22DC guarda_mando                Guarda el mando decidido en 0xC09C + hueco
+L 0x22EB mando_anterior              Fuera de su turno el enemigo repite su ultimo mando
+L 0x22FA hueco_enemigo               A = el hueco del enemigo (0-3) segun su sitio en los sprites (desde 0xC230, de 8 en 8)
+L 0x230A piensa_0B                   El enemigo 0x0B: tres tandas de reglas
+L 0x231E piensa_0B_turno             Su turno
+L 0x2356 tanda_2_0B                  Segunda tanda del 0x0B
+L 0x2364 tanda_3_0B                  Tercera tanda del 0x0B
+L 0x237E piensa_0C                   El enemigo 0x0C: tres tandas de reglas
+L 0x2392 piensa_0C_turno             Su turno
+L 0x23CA tanda_2_0C                  Segunda tanda del 0x0C
+L 0x23D8 tanda_3_0C                  Tercera tanda del 0x0C
+L 0x23F5 piensa_0D                   El enemigo 0x0D: tres tandas de reglas
+L 0x2409 piensa_0D_turno             Su turno
+L 0x2447 tanda_2_0D                  Segunda tanda del 0x0D
+L 0x2455 tanda_3_0D                  Tercera tanda del 0x0D
+L 0x2472 piensa_0E                   El enemigo 0x0E: tres tandas de reglas
+L 0x2486 piensa_0E_turno             Su turno
+L 0x24B5 tanda_2_0E                  Segunda tanda del 0x0E
+L 0x24C6 tanda_3_0E                  Tercera tanda del 0x0E
+L 0x24DD piensa_0F                   El enemigo 0x0F: tres tandas de reglas
+L 0x24F1 piensa_0F_turno             Su turno
+L 0x2526 tanda_2_0F                  Segunda tanda del 0x0F
+L 0x2534 tanda_3_0F                  Tercera tanda del 0x0F
+L 0x254B piensa_10                   El enemigo 0x10: tres tandas de reglas
+L 0x255F piensa_10_turno             Su turno
+L 0x259A tanda_2_10                  Segunda tanda del 0x10
+L 0x25A8 tanda_3_10                  Tercera tanda del 0x10
+L 0x25C5 piensa_11                   El enemigo 0x11: tres tandas de reglas
+L 0x25D9 piensa_11_turno             Su turno
+L 0x2614 tanda_2_11                  Segunda tanda del 0x11
+L 0x2622 tanda_3_11                  Tercera tanda del 0x11
+L 0x2636 piensa_12                   El enemigo 0x12: tres tandas de reglas
+L 0x264A piensa_12_turno             Su turno
+L 0x2688 tanda_2_12                  Segunda tanda del 0x12
+L 0x2696 tanda_3_12                  Tercera tanda del 0x12
+L 0x26B0 regla_quieto_anda           Regla: parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x26B0 agachado o saltando: no
+C 0x26B6 ya va a subir o bajar: no
+C 0x26BC en un suelo de planta (4 o mas)...
+C 0x26C2 ...que no sea ascensor
+C 0x26C5 el lado, segun donde este
+L 0x26CB regla_media_vuelta          Regla: a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x26CB una vez de cada cuatro
+C 0x26DF la X del agente (0xC229)
+C 0x26EA a menos de 8
+C 0x26ED espera de 2 a 32 cuadros
+C 0x26F6 hacia el otro lado
+L 0x26FF regla_bordes                Regla: cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x270B la planta en la que esta
+C 0x270E planta 0x53...
+C 0x2712 ...por debajo de la 0x50...
+L 0x2718 bordes_53                   Planta 0x53: en el centro (0x90-0xB7) elige lado al azar
+L 0x273A bordes_altas                Plantas 0x50 en adelante: solo los bordes de la pantalla
+L 0x2746 bordes_bajas                Plantas de arriba: los bordes 0x30 y 0xC0
+L 0x2750 vuelve_izquierda            Espera de 5 a 36 cuadros y a la izquierda
+L 0x275E vuelve_derecha              Espera de 5 a 36 cuadros y a la derecha
+L 0x276C regla_agacha_frente_azar    Regla: una vez de cada cuatro, como la siguiente (se agacha)
+L 0x2771 regla_agacha_frente         Regla: de pie, a la altura del agente y mirandole, se agacha
+C 0x2776 a la misma altura (0xC08C bits 0-1 a cero)
+C 0x277C hacia donde esta el agente
+C 0x2781 le mira?
+C 0x2788 se agacha (0x27C0)
+L 0x27A5 regla_agacha_azar           Regla: a veces, como la siguiente
+L 0x27AF regla_agacha_bala           Regla: de pie y con una bala del agente volando a su altura, se agacha
+C 0x27B4 hay balas del agente volando?
+C 0x27BA a su altura
+L 0x27C0 agacha                      Se agacha (abajo) si no esta en una escalera ni en un ascensor
+C 0x27CB espera 5 cuadros
+L 0x27D4 regla_salta_bala            Regla: agachado y con una bala del agente cerca, salta
+C 0x27D4 agachado
+C 0x27D9 no en la escalera (0x2A) ni fuera de una planta
+C 0x27E2 a mas de 8 pixeles del agente
+C 0x27F0 una bala del agente a menos de 8 en X?
+L 0x27F8 regla_salta_frente          Regla: agachado, lejos del agente y mirandole, salta
+C 0x2806 una vez de cada dos
+L 0x2825 salta                       Salta (boton 2) si esta a la altura del agente y fuera de la escalera
+C 0x2830 espera 5 cuadros
+L 0x2839 regla_levanta_ascensor      Regla: agachado y con el agente subiendo o bajando: se levanta
+C 0x2848 D: hacia donde anda y se mueve el agente
+L 0x2858 levanta_si_baja             El agente baja
+L 0x285D regla_levanta_lejos         Regla: agachado y a otra altura que el agente: se levanta (arriba)
+L 0x2870 regla_levanta               Regla: agachado y sin el agente delante: se levanta
+L 0x2896 regla_levanta_sin_balas     Regla: agachado y sin balas del agente volando: se levanta
+L 0x28AD levanta                     Arriba, si no esta en un ascensor
+L 0x28B8 regla_dispara_saltando      Regla: saltando a la altura del agente, dispara
+L 0x28C5 regla_dispara_a_veces       Regla: una vez de cada ocho, a la altura del agente, dispara
+L 0x28CC regla_dispara_si_balas      Regla: con balas del agente volando, dispara a la altura del agente
+L 0x28D4 regla_dispara_cerca         Regla: a menos de 0x28 pixeles del agente, dispara a su altura
+L 0x28E1 dispara_si_altura           A la altura del agente...
+L 0x28E9 regla_dispara_ascensor      Regla: en un ascensor, a su altura de parada, dispara mirando al agente
+C 0x28EE en las rondas 1 a 3 espera 5 cuadros
+L 0x28F9 dispara_mirando             Si mira hacia el agente...
+L 0x2905 dispara                     Boton 1, salvo en la escalera o con el agente entrando por una puerta
+C 0x290A el agente entrando por una puerta (0xC174 bit 5)
+L 0x2915 regla_puerta_balas          Regla: delante de una puerta (0x22 o 0x23) y con balas del agente, entra (arriba)
+L 0x292D regla_puerta_azar           Regla: delante de una puerta, a veces y si el agente no esta a su altura, entra
+L 0x2942 entra                       Arriba: entra por la puerta
+L 0x2947 regla_hueco_vuelta          Regla: en un suelo 1-3, con hueco delante, se da la vuelta o espera
+C 0x2955 lo que hay delante de sus pies
+C 0x295B a veces espera 40 cuadros...
+L 0x296F hueco_vuelta                ...y si no, de 2 a 16 cuadros hacia el otro lado
+L 0x2985 regla_hueco_espera          Regla: en un suelo 1-3 con el borde (4) o un ascensor delante: espera
+L 0x299F hueco_borde                 Al borde de la pantalla no
+L 0x29A5 hueco_espera                Espera 5 cuadros y sigue hacia donde mira
+L 0x29B3 regla_hueco_cabina          Regla: con una cabina (0x41) delante, espera
+L 0x29CD regla_hueco_borde           Regla: con el borde (4) delante, espera
+L 0x29E7 regla_cabina_vacia          Regla: en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x29ED la planta: de la 0x17 en adelante
+C 0x29F7 a veces sale...
+L 0x2A0A cabina_espera               ...y si no, se queda
+L 0x2A0E regla_cabina                Regla: dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x2A14 en el sotano: sube
+C 0x2A1B la vista arriba del todo: baja
+C 0x2A22 el ascensor parado?
+L 0x2A30 cabina_sale                 Sale de la cabina hacia el agente
+L 0x2A43 cabina_sube                 Sube
+L 0x2A4C cabina_baja                 Baja
+L 0x2A55 regla_cabina_lejos          Regla: dentro de la cabina, sale alejandose del agente
+L 0x2A8B sentido_ascensor            A = el sentido del ascensor de la persona ((ix+3) bits 2-3); 0 si no esta en ninguno
+L 0x2AA6 regla_escalera              Regla: al pie de una escalera, la toma hacia el agente
+C 0x2AAB el agente esta mas arriba...
+C 0x2AB0 ...o mas abajo
+L 0x2AC2 escalera_arriba             Escalera de subida (0x80 o 0x81)
+L 0x2ADF sube_escalera_regla         Sube (arriba)
+L 0x2AE8 escalera_no                 Ya esta donde debe: anda hacia el agente y no mira mas reglas
+C 0x2AF9 quita la vuelta de la regla y la de la tanda
+L 0x2AFE escalera_abajo              Escalera de bajada (0x82 o 0x83)
+L 0x2B1B baja_escalera_regla         Baja (abajo)
+L 0x2B24 regla_ascensor_agente       Regla: con el agente en una cabina cerca de arriba, va hacia el ascensor
+L 0x2B53 hacia_ascensor              El lado segun la X
+L 0x2B57 hacia_derecha               A la derecha
+L 0x2B59 hacia_ascensor_fin          Espera 8 cuadros y anda
+L 0x2B61 lado_agente                 D bit 3 si el agente esta a la derecha, bit 2 si a la izquierda
+L 0x2B6E agente_izquierda            A la izquierda
+L 0x2B71 altura_agente               D bit 1 si el agente esta mas arriba, bit 0 si esta 16 o mas por debajo
+C 0x2B75 agachado se mira 8 mas arriba...
+C 0x2B80 ...saltando, 16
+C 0x2B88 la Y del agente (0xC228)...
+C 0x2B8C ...8 mas abajo si esta agachado
+L 0x2BA5 mueve_agente                D: bits 7-6 hacia donde anda el agente, bits 5-4 si sube o baja
+L 0x2BC6 en_parada                   A = 0 si la persona esta a la altura de una parada del ascensor
+L 0x2BDA balas_agente                A bit 0: hay alguna bala del agente volando (actores 0-2)
+L 0x2BF1 bala_cerca                  A bit 4: una bala del agente a menos de 8 pixeles en X
+L 0x2C17 lado_azar                   Hacia que lado andar: espera 5 y elige segun la planta, la X y el agente
+L 0x2C76 escalera_lejos              A = 0 si la persona y el agente estan del mismo lado en la planta 0x53 o 0x5F
+L 0x2C83 lado_53                     Planta 0x53: el corte en X 0xA0
+L 0x2C99 lado_5F                     Planta 0x5F: el corte en X 0x78
+L 0x2CB5 planta_persona              A = la planta de la persona en filas del edificio (la vista mas la Y / 8)
+L 0x2CD4 delante_pies                A = la propiedad del tile delante de los pies (lee la VRAM)
+C 0x2D0F sin interrupciones mientras se lee la VRAM
+C 0x2D2D sus propiedades (0x0E33)
+L 0x2D38 pulsa                       Anade A al mando virtual (0xC051) y salta a la siguiente tanda de reglas
+C 0x2D3D quita la vuelta de la regla: el ret va a la direccion de la tanda
+L 0x2D3F mueve_persona               Con el mando de 0xC04D: salta, anda, se agacha, se levanta y dispara
+C 0x2D3F (ix+0xE) bit 7 o 4: herido o muerto
+C 0x2D47 bit 6: bajo un ascensor
+C 0x2D4F bit 5: cayendo
+C 0x2D58 el boton 2: salto
+C 0x2D60 bit 2: saltando
+C 0x2D64 bit 1: agachado
+C 0x2D68 de pie
+C 0x2D75 el boton 1: el agente...
+C 0x2D7E ...o un enemigo disparan
+L 0x2D81 en_salto                    Durante el salto: el agente sigue la curva; el enemigo, tumbado, se levanta
+C 0x2D89 el enemigo cuenta...
+C 0x2D8D ...y se pone de pie otra vez, 16 pixeles a un lado
+L 0x2DBC salto_agente                El agente: el salto dura (ix+0xF) cuadros
+C 0x2DC1 al aterrizar, si pulsa a un lado sigue andando
+L 0x2DD1 aterriza                    De pie otra vez
+L 0x2DD8 velocidad_normal            Velocidad 0.5 y los patrones
+L 0x2DEA salto_curva                 La velocidad del salto segun su paso (0x2F67)
+C 0x2DED a mitad del salto...
+C 0x2DF4 ...empieza a bajar
+C 0x2DFC en el aire puede cambiar de lado
+L 0x2E06 agachado                    Agachado: arriba le levanta; a un lado, solo gira
+L 0x2E15 agachado_quieto             No se mueve
+L 0x2E1A levanta_persona             Se levanta, andando si pulsa a un lado
+L 0x2E41 de_pie                      De pie: anda, se para o se agacha (abajo)
+C 0x2E46 en la escalera de bajada...
+C 0x2E4F ...o en un ascensor que no sea la cabina vacia: no se agacha
+L 0x2E5C agacha_si_abajo             Abajo: se agacha
+L 0x2E60 parado                      Sin mando: parado, la animacion en su primer paso
+L 0x2E6F agacha_persona              Agachado: 8 pixeles mas abajo
+L 0x2E8B anda                        Anda hacia donde pulsa; el agente, con el ruido de los pasos (0x8D)
+L 0x2EA8 boton_salto                 Boton 2 recien pulsado: salta
+C 0x2EA8 ya saltando
+C 0x2EB0 solo al pulsar, no mientras se mantiene
+C 0x2EB6 el enemigo solo si esta agachado
+C 0x2EC5 el agente en las plantas de arriba no
+L 0x2ECB salta_persona               El salto: 0x29 cuadros
+C 0x2EEB el enemigo se tumba: 8 abajo y 16 a un lado
+L 0x2F09 tumba                       La nueva X
+L 0x2F12 salta_agente                El agente: el sonido del salto (0x8B)
+C 0x2F1E de pie, sube 8
+L 0x2F31 en_el_aire                  (ix+0xE) = 4: en el aire
+C 0x2F35 saltando dentro de una cabina (0x41 o 0x42)...
+L 0x2F45 salto_cabina                ...bit 5 de (ix+0xD)
+L 0x2F4A curva_salto                 La velocidad Y del paso (ix+0xF) del salto, de la tabla 0x2F67
+L 0x2FB9 dispara_agente              Boton 1 recien pulsado: una bala del agente si hay alguna libre (actores 0-2)
+C 0x2FB9 ya disparando: cuenta
+C 0x2FC6 solo al pulsar
+C 0x2FD0 los tres huecos de bala del agente
+L 0x2FE0 bala_libre                  Una libre: estado 2 y el sonido del disparo (0x87)
+L 0x2FFB dispara_enemigo             Boton 1 del enemigo: su bala es el actor 5 antes
+C 0x3011 0x74 + 0x18 bytes antes: el actor de su bala
+C 0x3025 estado 3: bala enemiga
+C 0x3030 el sonido 0x88
+L 0x3035 pose_disparo                5 cuadros con el brazo extendido
+L 0x304C fin_disparo                 Acaba la pose de disparo
+L 0x305F herido                      Herido: cae o muere al acabar la cuenta
+L 0x306A muere                       Se acaba: el agente deja 0xC099 = 1 (vida perdida), el enemigo da un sonido
+C 0x3077 desaparece
+L 0x307B enemigo_muere               El sonido 0x96
+L 0x308B tocado                      Tocado: cae 50 cuadros con la musica de muerte (0x82) si es el agente
+L 0x30B9 tocado_agachado             Agachado: se pone de pie para caer
+L 0x30C6 cae_muerto                  (ix+0xE) = 0x10, 50 cuadros, la animacion 0x98
+C 0x30DD la musica de la muerte del agente
+L 0x30E3 cae_suelo                   A los 15 cuadros queda tendido: un solo sprite
+L 0x310F cayendo                     Cayendo por el hueco: al tocar fondo o la planta 0x90, muere
+L 0x311D se_estrella                 (ix+0xE) = 0x80: muerto
+L 0x3126 bajo_ascensor               Bajo un ascensor: lo para y le da la vuelta mientras dura la cuenta
+C 0x312C 0xC09A: solo una persona por cuadro
+C 0x3134 su ascensor...
+C 0x313F ...marcado (bit 6)
+C 0x314A en una planta da la vuelta
+C 0x3162 si era el del agente, la vista le sigue
+L 0x316E bajo_ascensor_fin           Ya no esta en ningun ascensor
+L 0x3175 bajo_ascensor_muere         Fin de la cuenta: suelta el ascensor y muere
+D 0x2F67 0x2FB9 curva_salto_d     Velocidad vertical en cada uno de los 41 pasos del salto
+
+C 0x1FE7 ya volando
+C 0x1FEB IX = el tirador
+C 0x1FF0 C = la altura de su arma
+C 0x1FF6 que enemigo es (0-3)...
+C 0x1FFC ...por 8
+C 0x2005 sus sprites
+C 0x2007 E = la X del segundo sprite
+C 0x200A D = su Y
+C 0x2011 la X de la bala
+C 0x2016 agachado?
+C 0x2020 la Y de la bala
+C 0x2023 hacia donde mira el tirador
+C 0x2026 la bala otra vez
+C 0x2028 en marcha
+C 0x2031 chocada: se para
+C 0x2037 ya chocada...
+C 0x203B ...se apaga
+C 0x2041 la lampara no la para
+C 0x2047 mira a la derecha?
+C 0x204D el tile de la izquierda
+C 0x204F B = +5
+C 0x2052 el nibble alto
+C 0x2054 una pared
+C 0x2059 B = -3
+C 0x205D B = -5
+C 0x2060 el nibble alto
+C 0x2062 una pared
+C 0x2067 B = +3
+C 0x206C el suelo 1
+C 0x2071 sigue
+C 0x2076 rota: apaga
+C 0x207E un cuadro menos
+C 0x2089 la muerte del agente no se corta
+C 0x2096 aun cae
+C 0x209A la musica 0x82 no se corta
+C 0x20A5 bit 7: apagar (lo hace la interrupcion)
+C 0x20A8 la lampara desaparece
+C 0x20AF aun no ha salido: por una puerta
+C 0x20B5 y lo comun
+C 0x20BB por una puerta
+C 0x20BE su forma de pensar
+C 0x20C7 por una puerta
+C 0x20CA su forma de pensar
+C 0x20D3 por una puerta
+C 0x20D6 su forma de pensar
+C 0x20DF por una puerta
+C 0x20E2 su forma de pensar
+C 0x20EB por una puerta
+C 0x20EE su forma de pensar
+C 0x20F7 por una puerta
+C 0x20FA su forma de pensar
+C 0x2103 por una puerta
+C 0x2106 su forma de pensar
+C 0x210F por una puerta
+C 0x2118 bits 7 y 5 de (ix+0x10)
+C 0x212F ha desaparecido
+C 0x2137 bajo un ascensor: nada mas
+C 0x213C la escalera
+C 0x213F la puerta
+C 0x2160 cada 16 puertas
+C 0x2162 dentro de la palabra
+C 0x2167 las puertas rojas que quedan
+C 0x216F roja: no vale
+C 0x2179 fila, columna y lado
+C 0x2182 la fila de arriba de la vista
+C 0x2188 la fila de la puerta en la vista
+C 0x218B demasiado arriba
+C 0x2190 demasiado abajo
+C 0x2196 una menos
+C 0x21A2 hecho
+C 0x21A7 la siguiente
+C 0x21AA hasta las 118
+C 0x21B5 DE = sus sprites
+C 0x21B9 8 bytes
+C 0x21C9 la Y del sprite (y la guardada)
+C 0x21D4 por 8
+C 0x21D7 la X guardada
+C 0x21DD el lado de la puerta, al reves
+C 0x21E3 mira hacia fuera
+C 0x21EA velocidad Y 0.5
+C 0x21F9 dos sprites
+C 0x21FC el dibujo del enemigo
+C 0x2212 escondido hasta que salga
+C 0x221A la fila en la vista...
+C 0x2221 ...por 32
+C 0x2226 mas la columna
+C 0x2230 en la tabla que se dibuja
+C 0x223E la puerta abierta hacia su lado
+C 0x224D a partir de la segunda ronda: 1
+C 0x2252 pasado el tiempo: 1
+C 0x2259 el agente en una cabina (0x40-0x43): 1
+C 0x2268 0xC09C + hueco: su ultimo mando
+C 0x226E (ix+0xF) = 0xFE
+C 0x227A herido, aplastado, cayendo o muerto: no piensa
+C 0x2280 en una puerta o en la escalera
+C 0x2285 sin mando
+C 0x228E D = su hueco
+
+C 0x22A8 donde esta el agente en vertical
+C 0x22B3 al pie de una escalera, la toma hacia el agente
+C 0x22B6 delante de una puerta, a veces y si el agente no esta a su altura, entra
+C 0x22BA la siguiente tanda: a donde salta la regla que se cumpla
+C 0x22BE cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x22C1 con el agente en una cabina cerca de arriba, va hacia el ascensor
+C 0x22C4 a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x22C7 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x22CB al final, guardar el mando
+C 0x22CF una vez de cada ocho, a la altura del agente, dispara
+C 0x22D2 en un suelo 1-3, con hueco delante, se da la vuelta o espera
+C 0x22D5 dentro de la cabina, sale alejandose del agente
+C 0x22D8 en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x22DC su hueco (0-3)
+C 0x22EB su hueco (0-3)
+C 0x22F6 el mando virtual
+C 0x230A la postura
+C 0x230D herido, aplastado, cayendo o muerto: no piensa
+C 0x2310 en una puerta o en la escalera?
+C 0x2318 el mando virtual
+C 0x231B y se guarda
+C 0x231E su hueco (0-3)
+C 0x2322 el turno
+C 0x2327 le toca?
+C 0x232B su espera
+C 0x2331 la espera minima
+C 0x2336 el mando virtual
+C 0x233B donde esta el agente en vertical
+C 0x233F a 0xC08C
+C 0x2342 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x2346 al pie de una escalera, la toma hacia el agente
+C 0x2349 a veces, como la siguiente
+C 0x234C agachado y sin balas del agente volando: se levanta
+C 0x234F agachado y a otra altura que el agente: se levanta (arriba)
+C 0x2352 delante de una puerta, a veces y si el agente no esta a su altura, entra
+C 0x2356 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x235A cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x235D a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x2360 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x2364 al final, guardar el mando
+C 0x2368 con balas del agente volando, dispara a la altura del agente
+C 0x236B en un ascensor, a su altura de parada, dispara mirando al agente
+C 0x236E una vez de cada ocho, a la altura del agente, dispara
+C 0x2371 con una cabina (0x41) delante, espera
+C 0x2374 dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x2377 en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x237B y se guarda
+C 0x237E la postura
+C 0x2381 herido, aplastado, cayendo o muerto: no piensa
+C 0x2384 en una puerta o en la escalera?
+C 0x238C el mando virtual
+C 0x238F y se guarda
+C 0x2392 su hueco (0-3)
+C 0x2396 el turno
+C 0x239B le toca?
+C 0x239F su espera
+C 0x23A5 la espera minima
+C 0x23AA el mando virtual
+C 0x23AF donde esta el agente en vertical
+C 0x23B3 a 0xC08C
+C 0x23B6 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x23BA al pie de una escalera, la toma hacia el agente
+C 0x23BD de pie y con una bala del agente volando a su altura, se agacha
+C 0x23C0 agachado y con el agente subiendo o bajando: se levanta
+C 0x23C3 agachado y a otra altura que el agente: se levanta (arriba)
+C 0x23C6 delante de una puerta, a veces y si el agente no esta a su altura, entra
+C 0x23CA la siguiente tanda: a donde salta la regla que se cumpla
+C 0x23CE cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x23D1 a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x23D4 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x23D8 al final, guardar el mando
+C 0x23DC con balas del agente volando, dispara a la altura del agente
+C 0x23DF en un ascensor, a su altura de parada, dispara mirando al agente
+C 0x23E2 a menos de 0x28 pixeles del agente, dispara a su altura
+C 0x23E5 una vez de cada ocho, a la altura del agente, dispara
+C 0x23E8 con el borde (4) delante, espera
+C 0x23EB dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x23EE en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x23F2 y se guarda
+C 0x23F5 la postura
+C 0x23F8 herido, aplastado, cayendo o muerto: no piensa
+C 0x23FB en una puerta o en la escalera?
+C 0x2403 el mando virtual
+C 0x2406 y se guarda
+C 0x2409 su hueco (0-3)
+C 0x240D el turno
+C 0x2412 le toca?
+C 0x2416 su espera
+C 0x241C la espera minima
+C 0x2421 el mando virtual
+C 0x2426 donde esta el agente en vertical
+C 0x242A a 0xC08C
+C 0x242D la siguiente tanda: a donde salta la regla que se cumpla
+C 0x2431 de pie, a la altura del agente y mirandole, se agacha
+C 0x2434 agachado y sin el agente delante: se levanta
+C 0x2437 agachado y con una bala del agente cerca, salta
+C 0x243A agachado, lejos del agente y mirandole, salta
+C 0x243D al pie de una escalera, la toma hacia el agente
+C 0x2440 delante de una puerta, a veces y si el agente no esta a su altura, entra
+C 0x2443 agachado y a otra altura que el agente: se levanta (arriba)
+C 0x2447 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x244B cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x244E a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x2451 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x2455 al final, guardar el mando
+C 0x2459 con balas del agente volando, dispara a la altura del agente
+C 0x245C saltando a la altura del agente, dispara
+C 0x245F en un ascensor, a su altura de parada, dispara mirando al agente
+C 0x2462 a menos de 0x28 pixeles del agente, dispara a su altura
+C 0x2465 con una cabina (0x41) delante, espera
+C 0x2468 dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x246B en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x246F y se guarda
+C 0x2472 la postura
+C 0x2475 herido, aplastado, cayendo o muerto: no piensa
+C 0x2478 en una puerta o en la escalera?
+C 0x2480 el mando virtual
+C 0x2483 y se guarda
+C 0x2486 su hueco (0-3)
+C 0x248A el turno
+C 0x248F le toca?
+C 0x2493 su espera
+C 0x2499 la espera minima
+C 0x249E el mando virtual
+C 0x24A3 donde esta el agente en vertical
+C 0x24A7 a 0xC08C
+C 0x24AA la siguiente tanda: a donde salta la regla que se cumpla
+C 0x24AE delante de una puerta (0x22 o 0x23) y con balas del agente, entra (arriba)
+C 0x24B1 al pie de una escalera, la toma hacia el agente
+C 0x24B5 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x24B9 cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x24BC con el agente en una cabina cerca de arriba, va hacia el ascensor
+C 0x24BF a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x24C2 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x24C6 al final, guardar el mando
+C 0x24CA a menos de 0x28 pixeles del agente, dispara a su altura
+C 0x24CD una vez de cada ocho, a la altura del agente, dispara
+C 0x24D0 en un suelo 1-3 con el borde (4) o un ascensor delante: espera
+C 0x24D3 dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x24D6 en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x24DA y se guarda
+C 0x24DD la postura
+C 0x24E0 herido, aplastado, cayendo o muerto: no piensa
+C 0x24E3 en una puerta o en la escalera?
+C 0x24EB el mando virtual
+C 0x24EE y se guarda
+C 0x24F1 su hueco (0-3)
+C 0x24F5 el turno
+C 0x24FA le toca?
+C 0x24FE su espera
+C 0x2504 la espera minima
+C 0x2509 el mando virtual
+C 0x250E donde esta el agente en vertical
+C 0x2512 a 0xC08C
+C 0x2515 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x2519 a veces, como la siguiente
+C 0x251C agachado y sin balas del agente volando: se levanta
+C 0x251F agachado y a otra altura que el agente: se levanta (arriba)
+C 0x2522 al pie de una escalera, la toma hacia el agente
+C 0x2526 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x252A cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x252D a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x2530 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x2534 al final, guardar el mando
+C 0x2538 con balas del agente volando, dispara a la altura del agente
+C 0x253B una vez de cada ocho, a la altura del agente, dispara
+C 0x253E en un suelo 1-3 con el borde (4) o un ascensor delante: espera
+C 0x2541 dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x2544 en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x2548 y se guarda
+C 0x254B la postura
+C 0x254E herido, aplastado, cayendo o muerto: no piensa
+C 0x2551 en una puerta o en la escalera?
+C 0x2559 el mando virtual
+C 0x255C y se guarda
+C 0x255F su hueco (0-3)
+C 0x2563 el turno
+C 0x2568 le toca?
+C 0x256C su espera
+C 0x2572 la espera minima
+C 0x2577 el mando virtual
+C 0x257C donde esta el agente en vertical
+C 0x2580 a 0xC08C
+C 0x2583 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x2587 de pie y con una bala del agente volando a su altura, se agacha
+C 0x258A una vez de cada cuatro, como la siguiente
+C 0x258D agachado y sin balas del agente volando: se levanta
+C 0x2590 agachado y a otra altura que el agente: se levanta (arriba)
+C 0x2593 al pie de una escalera, la toma hacia el agente
+C 0x2596 delante de una puerta, a veces y si el agente no esta a su altura, entra
+C 0x259A la siguiente tanda: a donde salta la regla que se cumpla
+C 0x259E cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x25A1 a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x25A4 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x25A8 al final, guardar el mando
+C 0x25AC en un ascensor, a su altura de parada, dispara mirando al agente
+C 0x25AF con balas del agente volando, dispara a la altura del agente
+C 0x25B2 a menos de 0x28 pixeles del agente, dispara a su altura
+C 0x25B5 una vez de cada ocho, a la altura del agente, dispara
+C 0x25B8 con una cabina (0x41) delante, espera
+C 0x25BB dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x25BE en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x25C2 y se guarda
+C 0x25C5 la postura
+C 0x25C8 herido, aplastado, cayendo o muerto: no piensa
+C 0x25CB en una puerta o en la escalera?
+C 0x25D3 el mando virtual
+C 0x25D6 y se guarda
+C 0x25D9 su hueco (0-3)
+C 0x25DD el turno
+C 0x25E2 le toca?
+C 0x25E6 su espera
+C 0x25EC la espera minima
+C 0x25F1 el mando virtual
+C 0x25F6 donde esta el agente en vertical
+C 0x25FA a 0xC08C
+C 0x25FD la siguiente tanda: a donde salta la regla que se cumpla
+C 0x2601 una vez de cada cuatro, como la siguiente
+C 0x2604 agachado y sin el agente delante: se levanta
+C 0x2607 agachado, lejos del agente y mirandole, salta
+C 0x260A agachado y con una bala del agente cerca, salta
+C 0x260D al pie de una escalera, la toma hacia el agente
+C 0x2610 delante de una puerta, a veces y si el agente no esta a su altura, entra
+C 0x2614 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x2618 cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x261B a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x261E parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x2622 al final, guardar el mando
+C 0x2626 saltando a la altura del agente, dispara
+C 0x2629 con una cabina (0x41) delante, espera
+C 0x262C dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x262F en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x2633 y se guarda
+C 0x2636 la postura
+C 0x2639 herido, aplastado, cayendo o muerto: no piensa
+C 0x263C en una puerta o en la escalera?
+C 0x2644 el mando virtual
+C 0x2647 y se guarda
+C 0x264A su hueco (0-3)
+C 0x264E el turno
+C 0x2653 le toca?
+C 0x2657 su espera
+C 0x265D la espera minima
+C 0x2662 el mando virtual
+C 0x2667 donde esta el agente en vertical
+C 0x266B a 0xC08C
+C 0x266E la siguiente tanda: a donde salta la regla que se cumpla
+C 0x2672 delante de una puerta, a veces y si el agente no esta a su altura, entra
+C 0x2675 de pie, a la altura del agente y mirandole, se agacha
+C 0x2678 agachado y sin el agente delante: se levanta
+C 0x267B agachado y con una bala del agente cerca, salta
+C 0x267E agachado, lejos del agente y mirandole, salta
+C 0x2681 agachado y a otra altura que el agente: se levanta (arriba)
+C 0x2684 al pie de una escalera, la toma hacia el agente
+C 0x2688 la siguiente tanda: a donde salta la regla que se cumpla
+C 0x268C cerca de los bordes del edificio se da la vuelta hacia dentro
+C 0x268F a veces, cerca del agente (8 pixeles) da media vuelta
+C 0x2692 parado en el suelo y sin subir ni bajar, echa a andar hacia un lado
+C 0x2696 al final, guardar el mando
+C 0x269A saltando a la altura del agente, dispara
+C 0x269D en un ascensor, a su altura de parada, dispara mirando al agente
+C 0x26A0 a menos de 0x28 pixeles del agente, dispara a su altura
+C 0x26A3 con una cabina (0x41) delante, espera
+C 0x26A6 dentro de la cabina (0x41): sube, baja o sale hacia el agente
+C 0x26A9 en una cabina vacia (0x42) y abajo del todo, sale o espera
+C 0x26AD y se guarda
+
+C 0x26B3 agachado o saltando
+C 0x26C8 lo pulsa y pasa a la tanda siguiente
+C 0x26D0 la postura
+C 0x26D3 agachado o saltando
+C 0x26D6 lo que pisa
+C 0x26DC bit 6: en un ascensor
+C 0x26E3 su X
+C 0x26F3 la espera hasta que vuelva a pensar
+C 0x26FC lo pulsa y pasa a la tanda siguiente
+C 0x26FF la postura
+C 0x2702 agachado o saltando
+C 0x2705 lo que pisa
+C 0x2708 bit 6: en un ascensor
+C 0x2718 su X
+C 0x272A un numero al azar
+C 0x2730 la espera hasta que vuelva a pensar
+C 0x273A su X
+C 0x2746 su X
+C 0x2750 un numero al azar
+C 0x2756 la espera hasta que vuelva a pensar
+C 0x2759 izquierda
+C 0x275B lo pulsa y pasa a la tanda siguiente
+C 0x275E un numero al azar
+C 0x2764 la espera hasta que vuelva a pensar
+C 0x2767 derecha
+C 0x2769 lo pulsa y pasa a la tanda siguiente
+C 0x276C un numero al azar
+C 0x2771 de pie?
+C 0x277E D: el lado del agente
+C 0x27A5 de pie?
+C 0x27AA un numero al azar
+C 0x27AF de pie?
+C 0x27C0 el agente al otro lado?
+C 0x27C5 lo que pisa
+C 0x27C8 bit 6: en un ascensor
+C 0x27CF abajo
+C 0x27D1 lo pulsa y pasa a la tanda siguiente
+C 0x27E6 su X
+C 0x27F8 agachado?
+C 0x27FD lo que pisa
+C 0x280B la X del agente
+C 0x280F su X
+C 0x281B D: el lado del agente
+C 0x2825 donde esta el agente en vertical
+C 0x282B el agente al otro lado?
+C 0x2834 boton 2: salta
+C 0x2836 lo pulsa y pasa a la tanda siguiente
+C 0x2839 agachado?
+C 0x283E lo ya decidido
+C 0x2844 donde esta el agente en vertical
+C 0x285D agachado?
+C 0x2862 lo ya decidido
+C 0x2868 donde esta el agente en vertical
+C 0x2870 agachado?
+C 0x2875 lo ya decidido
+C 0x287B donde esta el agente en vertical
+C 0x2882 el agente al otro lado?
+C 0x288A D: el lado del agente
+C 0x2896 agachado?
+C 0x289B lo ya decidido
+C 0x28A1 donde esta el agente en vertical
+C 0x28A7 balas del agente volando?
+C 0x28AD lo que pisa
+C 0x28B0 bit 6: en un ascensor
+C 0x28B3 arriba
+C 0x28B5 lo pulsa y pasa a la tanda siguiente
+C 0x28B8 saltando?
+C 0x28BD donde esta el agente en vertical
+C 0x28C5 un numero al azar
+C 0x28CC balas del agente volando?
+C 0x28D4 la X del agente
+C 0x28D7 su X
+C 0x28E1 donde esta el agente en vertical
+C 0x28F5 la espera hasta que vuelva a pensar
+C 0x28FB D: el lado del agente
+C 0x2905 el agente al otro lado?
+C 0x2910 boton 1: dispara
+C 0x2912 lo pulsa y pasa a la tanda siguiente
+C 0x2915 donde esta el agente en vertical
+C 0x291B lo que pisa
+C 0x2925 balas del agente volando?
+C 0x292D lo que pisa
+C 0x2937 un numero al azar
+C 0x293C donde esta el agente en vertical
+C 0x2942 arriba
+C 0x2944 lo pulsa y pasa a la tanda siguiente
+C 0x2947 lo que pisa
+C 0x294F la postura
+C 0x2958 bit 6: en un ascensor
+C 0x2961 mando vacio
+C 0x2962 en el mando virtual
+C 0x2965 la espera hasta que vuelva a pensar
+C 0x2969 hacia donde mira
+C 0x296C lo pulsa y pasa a la tanda siguiente
+C 0x296F un numero al azar
+C 0x2975 la espera hasta que vuelva a pensar
+C 0x2978 mando vacio
+C 0x2979 en el mando virtual
+C 0x297C hacia donde mira
+C 0x2982 lo pulsa y pasa a la tanda siguiente
+C 0x2985 lo que pisa
+C 0x298D la postura
+C 0x2993 lo que tiene delante de los pies
+C 0x299A bit 6: en un ascensor
+C 0x299F su X
+C 0x29A5 mando vacio
+C 0x29A6 en el mando virtual
+C 0x29A9 la espera hasta que vuelva a pensar
+C 0x29AD hacia donde mira
+C 0x29B0 lo pulsa y pasa a la tanda siguiente
+C 0x29B3 lo que pisa
+C 0x29BB la postura
+C 0x29C1 lo que tiene delante de los pies
+C 0x29CD lo que pisa
+C 0x29D5 la postura
+C 0x29DB lo que tiene delante de los pies
+C 0x29E7 lo que pisa
+C 0x29F3 la espera hasta que vuelva a pensar
+C 0x29FD mando vacio
+C 0x29FE en el mando virtual
+C 0x2A01 hacia donde mira
+C 0x2A07 lo pulsa y pasa a la tanda siguiente
+C 0x2A0A mando vacio
+C 0x2A0B lo pulsa y pasa a la tanda siguiente
+C 0x2A0E lo que pisa
+C 0x2A28 donde esta el agente en vertical
+C 0x2A30 la espera hasta que vuelva a pensar
+C 0x2A34 mando vacio
+C 0x2A35 en el mando virtual
+C 0x2A3A D: el lado del agente
+C 0x2A40 lo pulsa y pasa a la tanda siguiente
+C 0x2A43 mando vacio
+C 0x2A44 en el mando virtual
+C 0x2A47 arriba
+C 0x2A49 lo pulsa y pasa a la tanda siguiente
+C 0x2A4C mando vacio
+C 0x2A4D en el mando virtual
+C 0x2A50 izquierda
+C 0x2A52 lo pulsa y pasa a la tanda siguiente
+C 0x2A55 lo que pisa
+C 0x2A5B su planta
+C 0x2A62 la vista
+C 0x2A6F donde esta el agente en vertical
+C 0x2A77 la espera hasta que vuelva a pensar
+C 0x2A7B mando vacio
+C 0x2A7C en el mando virtual
+C 0x2A81 D: el lado del agente
+C 0x2A88 lo pulsa y pasa a la tanda siguiente
+C 0x2A8B su ascensor
+C 0x2AB6 el agente al otro lado?
+C 0x2ABB su planta
+C 0x2AC2 lo que pisa
+C 0x2ACC su Y
+C 0x2AD3 su planta
+C 0x2ADF la espera hasta que vuelva a pensar
+C 0x2AE3 arriba
+C 0x2AE5 lo pulsa y pasa a la tanda siguiente
+C 0x2AE8 la espera hasta que vuelva a pensar
+C 0x2AEE D: el lado del agente
+C 0x2AFE lo que pisa
+C 0x2B08 su Y
+C 0x2B0F su planta
+C 0x2B1B la espera hasta que vuelva a pensar
+C 0x2B1F abajo
+C 0x2B21 lo pulsa y pasa a la tanda siguiente
+C 0x2B24 un numero al azar
+C 0x2B29 la vista
+C 0x2B2F lo que pisa
+C 0x2B35 bit 6: en un ascensor
+C 0x2B38 lo que pisa el agente
+C 0x2B3E donde esta el agente en vertical
+C 0x2B46 su X
+C 0x2B59 la espera hasta que vuelva a pensar
+C 0x2B5E lo pulsa y pasa a la tanda siguiente
+C 0x2B61 su X
+C 0x2B64 la X del agente
+C 0x2B71 su Y
+C 0x2BC6 su Y
+C 0x2BF1 balas del agente volando?
+C 0x2C02 su X
+C 0x2C11 A = 0: ninguna cerca
+C 0x2C17 la espera hasta que vuelva a pensar
+C 0x2C1B un numero al azar
+C 0x2C1D agachado o saltando
+C 0x2C21 donde esta el agente en vertical
+C 0x2C28 el agente al otro lado?
+C 0x2C34 su planta
+C 0x2C51 su X
+C 0x2C58 derecha
+C 0x2C5B izquierda
+C 0x2C5E su X
+C 0x2C65 izquierda
+C 0x2C68 derecha
+C 0x2C6D D: el lado del agente
+C 0x2C74 A = 0: ningun lado
+C 0x2C76 su planta
+C 0x2C81 A = 0: no hay escalera de por medio
+C 0x2C85 su X
+C 0x2C8E la X del agente
+C 0x2C9B su X
+C 0x2CA4 la X del agente
+C 0x2CB3 A = 0: los dos del mismo lado
+C 0x2CB5 su Y
+C 0x2CBE agachado?
+C 0x2CC7 saltando?
+C 0x2CCF la vista
+C 0x2CD7 saltando?
+C 0x2CEC hacia donde mira
+C 0x2CF5 su X
+C 0x2D24 hacia donde mira
+
+C 0x2D42 bit 7 o bit 4
+C 0x2D4A bit 6
+C 0x2D51 bit 5
+C 0x2D54 B: el mando
+C 0x2D5E sin postura (aun no pisa): nada
+C 0x2D62 saltando
+C 0x2D66 agachado
+C 0x2D6B y el disparo
+C 0x2D7A el agente?
+C 0x2D7B un enemigo
+C 0x2D84 el agente?
+C 0x2D8C aun tumbado
+C 0x2D90 el de arriba sube 8...
+C 0x2D98 ...el de abajo baja 8
+C 0x2D9D a un lado 16
+C 0x2DA5 o al otro
+C 0x2DAB la X nueva
+C 0x2DAE la animacion de agachado
+C 0x2DB2 quieto
+C 0x2DB6 agachado
+C 0x2DBF en el aire
+C 0x2DC6 pulsa a un lado?
+C 0x2DCA hacia alli mira
+C 0x2DCD y anda
+C 0x2DD4 de pie
+C 0x2DD9 velocidad 0.5 en X e Y
+C 0x2DE7 y sus patrones
+C 0x2DEA la velocidad Y de este paso
+C 0x2DF0 el paso 0x14...
+C 0x2DF7 ...arriba pasa a abajo
+C 0x2DFD pulsa a un lado?
+C 0x2E00 gira
+C 0x2E08 arriba: se levanta
+C 0x2E0D sin lado: quieto
+C 0x2E0F gira agachado
+C 0x2E12 sus patrones
+C 0x2E1A sin animar
+C 0x2E21 sin lado
+C 0x2E23 mira...
+C 0x2E26 ...y anda
+C 0x2E2D de pie
+C 0x2E34 el de arriba 8 mas arriba
+C 0x2E39 el de abajo 16 por debajo
+C 0x2E44 a un lado: anda
+C 0x2E49 escalera de bajada (0x82, 0x83)
+C 0x2E4D no se agacha
+C 0x2E53 sin ascensor
+C 0x2E58 en el ascensor solo sobre el techo
+C 0x2E5E abajo: se agacha
+C 0x2E64 el primer paso de la animacion
+C 0x2E6F la animacion de agachado
+C 0x2E73 agachado
+C 0x2E7E el de arriba 8 mas abajo
+C 0x2E83 el de abajo, 16 por debajo
+C 0x2E8E y hacia alli
+C 0x2E91 animando
+C 0x2E9B un enemigo: sin ruido
+C 0x2EA1 sin pasos durante la muerte
+C 0x2EA4 los pasos
+C 0x2EAC ya en el aire
+C 0x2EAF sin boton 2
+C 0x2EB3 ya pulsado antes
+C 0x2EBC el agente
+C 0x2EC2 de pie: no
+C 0x2EC8 la vista arriba del todo
+C 0x2ECB a un lado?
+C 0x2ED0 hacia alli mira
+C 0x2ED3 sube...
+C 0x2ED5 ...y hacia el lado
+C 0x2ED8 41 pasos
+C 0x2EDC la animacion del salto
+C 0x2EE9 el agente
+C 0x2EEF el de arriba 8 abajo
+C 0x2EF7 el de abajo 8 arriba
+C 0x2EFF 16 a un lado
+C 0x2F07 o al otro
+C 0x2F0D la X
+C 0x2F10 en el aire
+C 0x2F17 sin sonido durante la muerte
+C 0x2F1B el salto
+C 0x2F22 agachado: ya esta abajo
+C 0x2F27 de pie: sube 8
+C 0x2F2C el segundo 16 por debajo
+C 0x2F38 dentro de la cabina...
+C 0x2F3C ...o en su techo
+C 0x2F40 no
+C 0x2F4D por 2
+C 0x2F51 la tabla 0x2F67
+C 0x2F55 la parte entera
+C 0x2F56 X: 0
+C 0x2F5A Y: la entera
+C 0x2F5E la decimal
+C 0x2F5F X decimal 0xD0
+C 0x2F63 Y decimal
+C 0x2FBD con la pose: cuenta
+C 0x2FC0 boton 1
+C 0x2FC5 no
+C 0x2FC9 ya pulsado
+C 0x2FCE 3 balas
+C 0x2FD3 28 bytes
+C 0x2FD6 bit 7 del estado: ocupada
+C 0x2FDB las 3
+C 0x2FDD todas volando: no dispara
+C 0x2FE0 la direccion del actor
+C 0x2FE9 estado 2: bala del agente
+C 0x2FF2 sin sonido durante la muerte
+C 0x2FFF con la pose: cuenta
+C 0x3005 boton 1
+C 0x300B ya pulsado
+C 0x3014 0x74 antes...
+C 0x3017 ...su bala aun vuela?
+C 0x301A 0x18 mas: el principio del actor
+C 0x3023 IX = la bala
+C 0x302E sin sonido durante la muerte
+C 0x3032 el disparo
+C 0x3037 bit 3: la pose
+C 0x303B 5 cuadros
+C 0x3044 la animacion de disparo (+0x20)
+C 0x304F aun
+C 0x3050 sin pose
+C 0x3057 la animacion normal
+C 0x3063 bit 7: recien tocado
+C 0x3068 aun cae
+C 0x306D el agente?
+C 0x3074 0xC099 = 1
+C 0x307A ya
+C 0x3080 sin sonido durante la muerte
+C 0x3087 desaparece
+C 0x3090 agachado
+C 0x3094 de pie: cae
+C 0x309C el agente saltando: cae
+C 0x309E el enemigo tumbado: arriba 16...
+C 0x30A6 ...y 16 a un lado
+C 0x30B4 la X
+C 0x30BE el de arriba 8 mas arriba
+C 0x30C1 el de abajo 16 por debajo
+C 0x30CA quieto
+C 0x30CE 50 cuadros
+C 0x30D2 la animacion de caer
+C 0x30DC un enemigo: sin musica
+C 0x30DF la musica de la muerte
+C 0x30E6 a los 15 cuadros...
+C 0x30EC ...el de arriba baja 8...
+C 0x30F2 ...y el de abajo se borra
+C 0x3103 un solo sprite
+C 0x3108 tendido
+C 0x3113 cae mientras no pise nada
+C 0x311A hasta la Y 0x90
+C 0x3121 quieto
+C 0x3129 se acabo
+C 0x312F ya lo ha hecho otro este cuadro
+C 0x3132 lo hace este
+C 0x3137 su ascensor
+C 0x3146 entre plantas: nada
+C 0x314D en una planta: da la vuelta
+C 0x3157 sin espera larga
+C 0x3160 el agente: nada mas
+C 0x3165 un enemigo en el ascensor del agente...
+C 0x316A ...la vista sigue
+C 0x3170 sin ascensor
+C 0x3178 sin ascensor
+C 0x3184 el ascensor sigue
+C 0x318A y muere
+L 0x318D borra_actor                 El actor desaparece: sus 28 bytes y sus sprites (4 u 8 bytes) a cero
+C 0x318D cuantos sprites tiene, antes de borrarlo
+C 0x3190 los 28 bytes de IX...
+C 0x3196 ...a cero
+C 0x319D y su hueco de sprites
+C 0x31A5 con dos sprites, 8 bytes
+C 0x31A9 con uno, 4
+L 0x31AE borra_dos_sprites           Ocho bytes
+L 0x31B1 borra_hueco                 Borra los sprites
+L 0x31B4 sonido_cuadro               Cada cuadro: atiende la peticion de 0xC2EF, silencia lo que tapan los efectos y toca los 5 canales
+C 0x31B4 la peticion pendiente
+C 0x31B7 los canales de efectos tapan los de musica
+C 0x31BA 5 canales de 28 bytes desde 0xC2F1
+C 0x31C1 bit 7: el canal suena
+C 0x31C5 un cuadro del canal
+L 0x31D1 tapa_musica                 Un efecto activo en los canales 3-4 calla (bit 2) el canal de musica 56 bytes antes
+C 0x31D5 empieza en 0xC345 (el canal 3)
+C 0x31DC el efecto suena?
+C 0x31E4 el canal de musica que comparte...
+C 0x31E9 ...vuelve a sonar
+L 0x31EE tapa_canal                  ...o se calla mientras suena el efecto
+C 0x31F6 bit 2: no escribe en el SN76489
+L 0x31F8 tapa_sigue                  Siguiente canal (la tercera vuelta mira 0xC37D, pasado el ultimo canal)
+L 0x31FD peticion_sonido             0xC2EF: 0x81-0x9D pone una musica o un efecto; otro valor calla todo; 0x80 nada
+C 0x31FD la peticion
+C 0x3200 sin el bit 7: silencio
+C 0x3205 de 0x9E en adelante: silencio
+C 0x320A 0x80: nada pendiente
+C 0x320D el numero, 1-29
+C 0x3210 la tabla de las 29 ordenes (0x321A)
+C 0x3219 a la orden
+L 0x3256 son_81                      0x81: la musica de la partida (0x3820, tres canales)
+C 0x3256 calla todo
+C 0x3259 la musica...
+C 0x325C ...desde el canal 0
+L 0x3262 son_82                      0x82: la musica de la muerte del agente (0x3928); bit 0 de 0xC2F0
+C 0x3265 0xC2F0 bit 0: suena una musica que no se corta
+L 0x3273 son_83                      0x83: musica 0x396E
+L 0x327F son_84                      0x84: musica 0x39C8
+L 0x328B son_85                      0x85: el aviso de tiempo (0x3A18)
+L 0x3297 son_86                      0x86: la puerta (0x3A72), salvo durante la 0x82
+C 0x3297 con la musica 0x82 no hay efecto
+C 0x329F 0xC2F0 bit 1: suena la puerta
+C 0x32A1 calla el ruido (canal 3, volumen 15)
+C 0x32A5 en el canal 3 (0xC345)
+L 0x32AE son_87                      0x87: el disparo del agente (0x3A8D), en el canal 4
+C 0x32AE con otro efecto importante sonando, nada
+C 0x32B1 calla el canal 2 del SN76489
+C 0x32B5 en el canal 4 (0xC361)
+L 0x32BE son_88                      0x88: el disparo de un enemigo, el mismo que 0x87
+L 0x32C1 son_89                      0x89: la bala choca (0x3AB8)
+C 0x32C5 con 0x82, la puerta u otro de prioridad no suena
+C 0x32CA 0xC2F0 bit 3
+L 0x32D9 son_8A                      0x8A: la lampara empieza a caer (0x3AC8)
+L 0x32F1 son_8B                      0x8B: el salto (0x3ADB)
+L 0x3301 son_8C                      0x8C: efecto 0x3AF2 en el canal 3
+L 0x3311 son_8D                      0x8D: los pasos del agente (0x3B1B), si no suena nada mas
+C 0x3315 cualquier otro efecto lo tapa
+C 0x331A 0xC2F0 bit 7: pasos
+L 0x3329 son_8E                      0x8E: musica 0x3B28 que no se corta (bit 0)
+L 0x333A son_8F                      0x8F: la musica de pasado el tiempo (0x3B5E)
+L 0x3346 son_90                      0x90: el ascensor (0x3B51)
+C 0x3349 si no suenan 0x82, la puerta ni los bits 4 y 7
+L 0x3358 son_91                      0x91: musica 0x3DFB
+L 0x3364 son_92                      0x92: la escalera de subida (0x3B71)
+L 0x3376 son_93                      0x93: la escalera de bajada (0x3B84)
+L 0x3388 son_94                      0x94: el agente aplastado (0x3B97), musica que no se corta
+L 0x3399 son_95                      0x95: un enemigo aplastado (0x3BC3)
+C 0x339C 0xC2F0 bit 2
+L 0x33AB son_96                      0x96: un enemigo muere (0x3C00)
+L 0x33C1 son_97                      0x97: la lampara a media caida (0x3C17)
+L 0x33D3 son_98                      0x98: la lampara llega al suelo (0x3C25)
+L 0x33E5 son_99                      0x99: efecto 0x3C6E en el canal 3
+L 0x33FC son_9A                      0x9A: efecto 0x3CBE en el canal 3
+L 0x3405 son_9B                      0x9B: efecto 0x3C8C; calla el canal 0 de musica
+C 0x3408 canal 0 del SN76489 a volumen 15
+C 0x340C el canal 0 de musica se calla
+L 0x3417 son_9C                      0x9C: efecto 0x3CA8
+L 0x3420 son_9D                      0x9D: musica 0x3CD8
+L 0x3429 carga_canales               Carga N canales desde la cabecera de HL: 9 bytes de cada uno y el resto preparado
+C 0x3429 el primer byte: cuantos canales
+C 0x342B los 9 bytes: estado, canal del SN76489, tempo, puntero, transporte, envolventes y volumen
+C 0x3431 +9: la pila de llamadas empieza al final (28)
+C 0x3435 +0xA: la nota dura 1 (empieza ya)
+C 0x3439 el resto a cero
+L 0x3443 peticion_hecha              0xC2EF = 0x80: peticion atendida
+L 0x3449 hay_efecto                  Si suena 0x82 o un efecto de los bits 1-3, la peticion se descarta
+L 0x3453 hay_efecto_prio             Si suena 0x82 o la puerta, la peticion se descarta
+L 0x345D descarta                    Sale de la orden sin cargar nada
+L 0x3461 canal_cuadro                Un cuadro de un canal: cuenta la nota, lee la siguiente, aplica deslizamiento y envolventes
+C 0x3461 (ix+0xC): cuadros que lleva la nota
+C 0x346E (ix+0xA): lo que dura
+C 0x3477 se acabo: la nota siguiente
+C 0x347A (ix+0x10): la frecuencia de la nota
+C 0x3480 frecuencia 0: silencio
+C 0x3484 volumen 15 (callado)
+L 0x348B nota_suena                  Con deslizamiento (bit 5) la frecuencia va hacia (ix+0x14)
+C 0x3491 (ix+6): envolvente de tono
+C 0x3497 sin ella, la frecuencia de la nota
+L 0x34A0 envolvente_n                HL = el puntero A-1 de la tabla HL
+L 0x34AB con_tono                    La envolvente de tono 0x3EF6 mueve la frecuencia
+L 0x34B6 desliza                     Deslizamiento: frecuencia = destino + diferencia * (1 - transcurrido / duracion)
+C 0x34B7 (ix+0x14): el destino
+C 0x34C8 diferencia por cuadros transcurridos...
+C 0x34CE ...entre la duracion
+C 0x34D7 con su signo
+L 0x34E2 desliza_pon                 La frecuencia del cuadro
+L 0x34F2 volumen                     El volumen: fijo (ix+8) o con la envolvente (ix+7) de 0x3EA2
+C 0x34F8 sin envolvente: el volumen tal cual
+L 0x3503 con_volumen                 Con envolvente
+L 0x350E escribe_tono                Escribe la frecuencia en el SN76489 (dos bytes), salvo con el bit 6
+C 0x3514 el canal del SN76489
+C 0x351C 0x354C: el byte de cabecera de su tono
+C 0x3521 los 4 bits bajos de la frecuencia
+C 0x352A y los 6 altos
+L 0x3539 escribe_volumen             Escribe la atenuacion del canal (0x3550)
+L 0x3554 env_vol_vuelve              La envolvente vuelve al paso A
+L 0x3557 env_vol_paso                Un paso de la envolvente de volumen: dos pasos por byte, un nibble cada uno
+C 0x355B el paso / 2: el byte
+C 0x3565 paso impar: el nibble bajo
+C 0x3567 paso par: el alto
+C 0x356B 0: vuelve al principio
+C 0x356E 1: se queda en este paso
+C 0x3577 2: fin, silencio
+L 0x357B env_vol_suma                El nibble se suma al volumen del canal
+L 0x3586 env_vol_cero                Saturado: el minimo
+L 0x3587 env_vol_pon                 (ix+0x16): la atenuacion
+L 0x358E env_ton_vuelve              La envolvente de tono vuelve al paso A
+L 0x3591 env_ton_paso                Un paso de la envolvente de tono, igual que el volumen
+L 0x35B5 env_ton_suma                El nibble se resta de la frecuencia
+L 0x35C7 nota_siguiente              Lee la musica: notas, duraciones y ordenes (0xE0 en adelante)
+C 0x35CD el byte siguiente
+C 0x35CF 0xE0 o mas: una orden
+C 0x35D4 bit 3: frecuencias directas
+C 0x35DA bit 7: una nota; si no, una duracion
+C 0x35DE 0x80: silencio
+C 0x35E2 mas el transporte
+C 0x35E5 la tabla de frecuencias 0x376F
+C 0x35F6 con deslizamiento...
+C 0x35FC ...la nota de destino
+L 0x3614 nota_duracion               El byte de duracion
+L 0x3616 nota_tempo                  Duracion por tempo (ix+2): los cuadros de la nota
+L 0x3625 nota_empieza                Envolventes y cuenta a cero
+L 0x363A frec_directa                Frecuencia en dos bytes (alto, bajo) en vez de nota
+L 0x3654 sin_duracion                Si no lleva duracion, la de la nota anterior
+L 0x365B orden_musica                Las 15 ordenes de 0xE0 a 0xEE (tabla 0x3672)
+C 0x365B al acabar, el byte siguiente
+L 0x366E orden_hecha                 Sigue leyendo
+L 0x3690 o_transporte                0xEE: suma al transporte
+L 0x3698 o_tempo                     0xE0: tempo
+L 0x369D o_volumen                   0xE1: volumen
+L 0x36A2 o_ruido                     0xE3: el control del ruido; con la frecuencia del canal 2, este canal no escribe tono
+C 0x36AA las dos frecuencias bajas: ruido a la frecuencia del canal 2
+L 0x36B4 ruido_propio                Bit 6: este canal no escribe tono
+L 0x36B9 o_env_volumen               0xE4: envolvente de volumen
+L 0x36BE o_env_tono                  0xED: envolvente de tono
+L 0x36C3 o_salto                     0xE5: salta a la direccion que sigue
+L 0x36C9 o_desliza                   0xE6: deslizamiento
+L 0x36CF o_no_desliza                0xE7: sin deslizamiento
+L 0x36D5 o_directa                   0xE8: frecuencias directas
+L 0x36DB o_no_directa                0xE9: notas
+L 0x36E1 o_fin                       0xE2: fin del canal; con el 0, fin de la musica
+C 0x36E1 callado
+C 0x36E8 0xC2F0 a cero: nada sonando
+C 0x36EB el canal 0 de musica vuelve a escribir
+C 0x36F0 sale tambien de nota_siguiente
+L 0x36F3 o_llamada                   0xEA: llama a una subrutina de la musica (la vuelta en la pila del canal)
+L 0x370E o_vuelve                    0xEB: vuelve de la subrutina
+L 0x3721 o_repite                    0xEC: repite N veces el salto (contadores en +0x17)
+L 0x3732 repite_cuenta               Una vez menos
+L 0x3739 calla_canal                 Volumen 15 en el canal
+L 0x3748 al_sn76489                  Escribe A en el SN76489 si el canal no esta tapado (bit 2)
+L 0x3750 calla_todo                  Los 5 canales a cero y el SN76489 callado
+C 0x375B 0xC2F1-0xC37C
+L 0x375D calla_sn76489               Los cuatro volumenes a 15 (0x376B)
+C 0x3767 nada sonando
+L 0x3801 multiplica                  HL = H * E
+L 0x380D divide                      A = HL / E, negado
+B 0x31B4 =====  Motor de sonido (SN76489)  =====
+D 0x321C 0x3256 ordenes_sonido     Las 29 ordenes del motor de sonido, de 0x81 a 0x9D
+D 0x354C 0x3554 latch_sn76489     Primer byte de tono (0x80, 0xA0, 0xC0, 0xC0) y de volumen (0x90, 0xB0, 0xD0, 0xF0) de los canales 0-3
+D 0x35B2 0x35B5 sin_uso_env_ton    CODIGO SIN USO (3 bytes): "cp 0x20 / ret z", el fin de la envolvente de tono. El "jr nz" de 0x35AB salta tres bytes mas alla y nunca llega aqui (en la de volumen, 0x3577, si se mira)
+D 0x3672 0x3690 ordenes_musica     Las 15 ordenes: EE transporte, E0 tempo, E1 volumen, E2 fin, E3 ruido, E4 env. volumen, E5 salto, E6-E7 deslizar, E8-E9 frecuencia directa, EA llamada, EB vuelta, EC repeticion, ED env. tono
+D 0x376B 0x376F silencio_sn76489  Volumen 15 en los canales 0, 1, 2 y el ruido
+D 0x376F 0x3801 frecuencias       Periodo del SN76489 de cada nota: 0x3FF (La de 110 Hz) y subiendo por semitonos
+D 0x321A 0x321C orden_80          El puntero de la orden 0x80, que nunca se usa (0x320C sale antes)
+
+C 0x325F a cargar
+C 0x3262 calla lo que sonaba
+C 0x3268 se apunta en 0xC2F0
+C 0x326A su cabecera
+C 0x326D desde el canal 0
+C 0x3270 a cargar
+C 0x3273 calla lo que sonaba
+C 0x3276 su cabecera
+C 0x3279 desde el canal 0
+C 0x327C a cargar
+C 0x327F calla lo que sonaba
+C 0x3282 su cabecera
+C 0x3285 desde el canal 0
+C 0x3288 a cargar
+C 0x328B calla lo que sonaba
+C 0x328E su cabecera
+C 0x3291 desde el canal 0
+C 0x3294 a cargar
+C 0x329A la muerte del agente?
+C 0x329C suena algo mas importante: se descarta
+C 0x32A3 al SN76489
+C 0x32A8 en el canal 3
+C 0x32AB a cargar
+C 0x32B3 al SN76489
+C 0x32B8 en el canal 4
+C 0x32BB a cargar
+C 0x32BE igual que el disparo del agente
+C 0x32C1 0xC2F0: lo que esta sonando
+C 0x32C4 lo que suena
+C 0x32C7 suena algo mas importante: se descarta
+C 0x32CC volumen 15 en el canal 2
+C 0x32CE al SN76489
+C 0x32D0 su cabecera
+C 0x32D3 en el canal 4
+C 0x32D6 a cargar
+C 0x32D9 0xC2F0: lo que esta sonando
+C 0x32DC lo que suena
+C 0x32DD lo que le tapa
+C 0x32DF suena algo mas importante: se descarta
+C 0x32E2 se apunta en 0xC2F0
+C 0x32E4 volumen 15 en el canal 2
+C 0x32E6 al SN76489
+C 0x32E8 su cabecera
+C 0x32EB en el canal 4
+C 0x32EE a cargar
+C 0x32F1 otro efecto sonando?
+C 0x32F4 volumen 15 en el ruido
+C 0x32F6 al SN76489
+C 0x32F8 su cabecera
+C 0x32FB en el canal 4
+C 0x32FE a cargar
+C 0x3301 otro efecto sonando?
+C 0x3304 volumen 15 en el canal 2
+C 0x3306 al SN76489
+C 0x3308 su cabecera
+C 0x330B en el canal 3
+C 0x330E a cargar
+C 0x3311 0xC2F0: lo que esta sonando
+C 0x3314 lo que suena
+C 0x3317 suena algo mas importante: se descarta
+C 0x331C volumen 15 en el ruido
+C 0x331E al SN76489
+C 0x3320 su cabecera
+C 0x3323 en el canal 4
+C 0x3326 a cargar
+C 0x3329 calla lo que sonaba
+C 0x332C 0xC2F0: lo que esta sonando
+C 0x332F se apunta en 0xC2F0
+C 0x3331 su cabecera
+C 0x3334 desde el canal 0
+C 0x3337 a cargar
+C 0x333A calla lo que sonaba
+C 0x333D su cabecera
+C 0x3340 desde el canal 0
+C 0x3343 a cargar
+C 0x3346 0xC2F0: lo que esta sonando
+C 0x334A lo que le tapa
+C 0x334C suena algo mas importante: se descarta
+C 0x334F su cabecera
+C 0x3352 en el canal 3
+C 0x3355 a cargar
+C 0x3358 calla lo que sonaba
+C 0x335B su cabecera
+C 0x335E desde el canal 0
+C 0x3361 a cargar
+C 0x3364 0xC2F0: lo que esta sonando
+C 0x3367 lo que suena
+C 0x3368 lo que le tapa
+C 0x336A suena algo mas importante: se descarta
+C 0x336D su cabecera
+C 0x3370 en el canal 3
+C 0x3373 a cargar
+C 0x3376 0xC2F0: lo que esta sonando
+C 0x3379 lo que suena
+C 0x337A lo que le tapa
+C 0x337C suena algo mas importante: se descarta
+C 0x337F su cabecera
+C 0x3382 en el canal 3
+C 0x3385 a cargar
+C 0x3388 calla lo que sonaba
+C 0x338B 0xC2F0: lo que esta sonando
+C 0x338E se apunta en 0xC2F0
+C 0x3390 su cabecera
+C 0x3393 desde el canal 0
+C 0x3396 a cargar
+C 0x3399 la muerte o la puerta sonando?
+C 0x339E volumen 15 en el ruido
+C 0x33A0 al SN76489
+C 0x33A2 su cabecera
+C 0x33A5 en el canal 3
+C 0x33A8 a cargar
+C 0x33AB 0xC2F0: lo que esta sonando
+C 0x33AE lo que suena
+C 0x33AF lo que le tapa
+C 0x33B1 suena algo mas importante: se descarta
+C 0x33B4 volumen 15 en el ruido
+C 0x33B6 al SN76489
+C 0x33B8 su cabecera
+C 0x33BB en el canal 3
+C 0x33BE a cargar
+C 0x33C1 la muerte o la puerta sonando?
+C 0x33C4 se apunta en 0xC2F0
+C 0x33C6 volumen 15 en el ruido
+C 0x33C8 al SN76489
+C 0x33CA su cabecera
+C 0x33CD en el canal 4
+C 0x33D0 a cargar
+C 0x33D3 la muerte o la puerta sonando?
+C 0x33D6 se apunta en 0xC2F0
+C 0x33D8 volumen 15 en el canal 2
+C 0x33DA al SN76489
+C 0x33DC su cabecera
+C 0x33DF en el canal 3
+C 0x33E2 a cargar
+C 0x33E5 0xC2F0: lo que esta sonando
+C 0x33E8 la muerte del agente?
+C 0x33EA suena algo mas importante: se descarta
+C 0x33ED se apunta en 0xC2F0
+C 0x33EF volumen 15 en el ruido
+C 0x33F1 al SN76489
+C 0x33F3 su cabecera
+C 0x33F6 en el canal 3
+C 0x33F9 a cargar
+C 0x33FC su cabecera
+C 0x33FF en el canal 3
+C 0x3402 a cargar
+C 0x340A al SN76489
+C 0x340E su cabecera
+C 0x3411 en el canal 3
+C 0x3414 a cargar
+C 0x3417 su cabecera
+C 0x341A en el canal 3
+C 0x341D a cargar
+C 0x3420 calla lo que sonaba
+C 0x3423 su cabecera
+C 0x3426 desde el canal 0
+C 0x3192 HL = IX
+C 0x3195 DE = IX + 1
+C 0x3198 27 bytes mas
+C 0x319B a cero
+C 0x319F HL = IY
+C 0x31A3 el primero a cero
+C 0x31A7 dos sprites
+C 0x31AC uno
+C 0x31B1 a cero
+C 0x31BE 5 canales
+C 0x31C0 guarda la cuenta
+C 0x31C8 28 bytes
+C 0x31CD los 5
+C 0x31D3 tres vueltas
+C 0x31D8 28 bytes
+C 0x31DB al canal siguiente
+C 0x31DE suena: tapa
+C 0x31E7 56 bytes antes
+C 0x31EB y sigue
+C 0x31F1 56 bytes antes
+C 0x31FA las tres
+C 0x3202 sin bit 7: calla todo
+C 0x3207 0x9E o mas: calla todo
+C 0x320C 0x80: nada
+C 0x3213 HL = 0x321A + 2 * C
+C 0x3215 la direccion
+C 0x3218 en HL
+C 0x342A el primer canal
+C 0x342C 9 bytes
+C 0x342F de la cabecera al canal
+C 0x3433 +9 = 0x1C
+C 0x3437 +0xA = 1
+C 0x343A 17 bytes a cero
+C 0x343E los 17
+C 0x3441 los N canales
+C 0x3445 0xC2EF = 0x80
+C 0x344D la muerte, la puerta o los bits 2-3?
+C 0x344F si: se descarta
+C 0x3457 la muerte o la puerta?
+C 0x345D quita la vuelta de la orden
+C 0x3464 +1
+C 0x3471 la duracion
+C 0x3475 se acabo?
+C 0x347D DE = la frecuencia
+C 0x3481 0?
+C 0x3482 suena
+C 0x3488 solo el volumen
+C 0x348F con deslizamiento
+C 0x3494 con envolvente de tono
+C 0x349A la frecuencia tal cual
+C 0x34A1 A - 1...
+C 0x34A4 ...por 2
+C 0x34A6 la palabra
+C 0x34AB la tabla de las envolventes de tono
+C 0x34AE su pasos
+C 0x34B1 un paso
+C 0x34B4 y el volumen
+C 0x34B6 la nota de partida
+C 0x34BA el destino
+C 0x34BE la diferencia
+C 0x34C0 con su signo
+C 0x34C2 positiva
+C 0x34C5 en valor absoluto
+C 0x34C7 H = la diferencia
+C 0x34CB por lo que lleva sonando
+C 0x34D1 entre lo que dura
+C 0x34D4 DE = el resultado
+C 0x34D9 positivo
+C 0x34DC negado...
+C 0x34E0 ...con signo
+C 0x34E2 el destino
+C 0x34E3 mas la parte
+C 0x34E5 la frecuencia del cuadro
+C 0x34EB con envolvente de tono
+C 0x34F2 (ix+7): envolvente de volumen
+C 0x34F6 con envolvente
+C 0x34FB el volumen como atenuacion
+C 0x34FE (ix+0x16)
+C 0x3503 sin el bit 7
+C 0x3505 la tabla de envolventes de volumen
+C 0x350B un paso
+C 0x3512 bit 6: el ruido usa otra frecuencia
+C 0x3517 el canal
+C 0x3520 C = el primer byte de su tono
+C 0x3524 los 4 bits bajos de la frecuencia
+C 0x3527 primer byte
+C 0x352D los 4 bits altos del byte bajo
+C 0x352F mas el alto
+C 0x3532 a su sitio: los 6 bits altos
+C 0x3536 segundo byte
+C 0x353E el canal
+C 0x3541 la tabla de volumen
+C 0x3546 con la atenuacion
+C 0x3549 al SN76489
+C 0x3558 el paso
+C 0x355D el nibble que toca
+C 0x3561 en la envolvente
+C 0x3563 el byte
+C 0x3564 HL otra vez
+C 0x3568 el nibble alto
+C 0x356C 0: vuelve al principio
+C 0x3570 no es 1
+C 0x3572 1: se queda
+C 0x3579 2: fin
+C 0x357B paso siguiente
+C 0x357E con signo (-16 a -1)
+C 0x3580 mas el volumen
+C 0x3583 mas 1
+C 0x3584 sin pasarse
+C 0x3586 si se pasa, 0
+C 0x3587 a atenuacion
+C 0x358A guarda
+C 0x3592 el paso
+C 0x3595 entre 2
+C 0x3598 el byte
+C 0x359D el nibble
+C 0x359F impar: el bajo
+C 0x35A1 par: el alto
+C 0x35A6 0: vuelve
+C 0x35A9 1: se queda
+C 0x35AB si no, a sumar (salta tambien el fin)
+C 0x35AD se queda
+C 0x35B5 paso siguiente
+C 0x35B8 la cantidad
+C 0x35BE DE = la frecuencia
+C 0x35BF mas la cantidad
+C 0x35C0 la nueva
+C 0x35C7 el puntero de la musica
+C 0x35CE uno mas
+C 0x35D1 una orden
+C 0x35D8 frecuencias directas
+C 0x35DB una duracion
+C 0x35E0 silencio: frecuencia 0
+C 0x35E8 la nota
+C 0x35EB por 2
+C 0x35ED la frecuencia
+C 0x35FA sin deslizamiento
+C 0x35FD la nota de destino
+C 0x35FE sin el bit 7
+C 0x3600 mas el transporte
+C 0x3603 la tabla
+C 0x360B su frecuencia
+C 0x3614 la duracion
+C 0x3615 uno mas
+C 0x3617 H = la duracion
+C 0x3618 E = el tempo
+C 0x361B por el tempo
+C 0x361F los cuadros que dura
+C 0x3625 envolventes al principio
+C 0x362C el puntero
+C 0x3633 cuadros sonando a cero
+C 0x363A el byte alto de la frecuencia
+C 0x363D el bajo
+C 0x3642 con deslizamiento...
+C 0x3648 ...el destino, alto...
+C 0x364D ...y bajo
+C 0x3654 el byte siguiente
+C 0x3655 una duracion?
+C 0x3656 si
+C 0x3659 no: se repite la anterior
+C 0x365E la vuelta
+C 0x365F la orden 0-14
+C 0x3661 la tabla
+C 0x3667 por 2
+C 0x3669 la direccion
+C 0x366D a la orden
+C 0x366E el byte siguiente
+C 0x366F a seguir leyendo
+C 0x3690 el valor
+C 0x3694 se suma
+C 0x3699 el tempo
+C 0x369E el volumen
+C 0x36A2 el valor
+C 0x36A3 al registro de ruido
+C 0x36A6 al SN76489
+C 0x36AC frecuencia del canal 2 (las dos a 1)?
+C 0x36AF no: este canal escribe tono
+C 0x36B4 si: no escribe tono
+C 0x36BA la envolvente de volumen
+C 0x36BF la envolvente de tono
+C 0x36C4 la direccion nueva
+C 0x36C7 uno menos (orden_hecha suma uno)
+C 0x36C9 bit 5
+C 0x36CD (sin parametro)
+C 0x36CF sin deslizamiento
+C 0x36D5 bit 3
+C 0x36DB sin frecuencias directas
+C 0x36E4 el canal...
+C 0x36E5 ...parado
+C 0x36EE el canal 0 vuelve a sonar
+C 0x36F1 sale de nota_siguiente...
+C 0x36F3 la direccion de la subrutina
+C 0x36F8 guardada
+C 0x36FB HL = IX
+C 0x36FC la pila del canal baja 2
+C 0x3707 su hueco
+C 0x3708 la vuelta
+C 0x370B a la subrutina
+C 0x370C (orden_hecha suma uno)
+C 0x3711 la pila del canal
+C 0x3717 la vuelta
+C 0x371A sube 2
+C 0x3721 el contador (0-4)
+C 0x3723 en +0x17
+C 0x372B su sitio
+C 0x372D ya contando
+C 0x3730 la cuenta inicial
+C 0x3732 el destino
+C 0x3733 una menos
+C 0x3734 quedan: salta
+C 0x3737 acabado: sigue detras
+C 0x373C el canal
+C 0x3741 su byte de volumen
+C 0x3746 a 15
+C 0x374C tapado: no se escribe
+C 0x374D al SN76489
+C 0x3753 los 5 canales
+C 0x3756 140 bytes
+C 0x3759 a cero
+C 0x375D los cuatro silencios
+C 0x3760 al puerto 0x7F
+C 0x3764 los 4
+C 0x3766 nada sonando
+C 0x3801 D = 0, L = 0
+C 0x3804 8 bits
+C 0x3806 desplaza
+C 0x3807 bit a 1...
+C 0x3809 ...suma E
+C 0x380A los 8
+C 0x380D 8 bits
+C 0x380F desplaza
+C 0x3812 cabe
+C 0x3814 cabe?
+C 0x3817 resta
+C 0x381A los 8
+C 0x381C el cociente
+C 0x381E negado
+L 0x3F0E choques_agente              El agente contra las balas enemigas y, si salta, contra los enemigos (la patada)
+C 0x3F12 las 4 balas enemigas: actores 3-6 (0xC0F4)
+C 0x3F18 herido o muerto: nada
+C 0x3F1F entrando por una puerta o en la escalera: nada
+L 0x3F26 choque_bala_enemiga         Bala viva y volando: toca al agente?
+C 0x3F29 libre
+C 0x3F2C ya chocada
+C 0x3F32 la caja de choque
+C 0x3F35 la siguiente bala
+C 0x3F3C solo saltando...
+C 0x3F42 ...mira los 4 enemigos
+L 0x3F48 choque_enemigo              Un enemigo vivo que no este en la escalera ni saliendo por una puerta
+C 0x3F4E (iy+0x10)
+C 0x3F55 saliendo por la puerta (0x22-0x24): no se le puede dar
+L 0x3F62 patada                      Toca al enemigo?
+L 0x3F65 choque_siguiente            Siguiente enemigo
+L 0x3F6C choques_fin                 Fin
+L 0x3F71 bala_toca_agente            Caja de la bala contra el agente segun su postura (0x3FC3); si toca, la bala se apaga y el agente cae
+C 0x3F75 la postura del agente
+C 0x3F78 IX: los sprites del agente (0xC228)
+C 0x3F7C que bala es...
+C 0x3F85 ...y su sprite: 4 bytes cada una desde 0xC218
+C 0x3F8E 0x3FC3: la caja segun la postura, 4 bytes
+C 0x3F9A toca?
+C 0x3FA3 la bala se apaga
+C 0x3FA7 saltando, cae por el aire
+C 0x3FAD (ix+0xE) = 0x20: cayendo
+L 0x3FBE agente_herido               De pie: herido (bit 7)
+L 0x3FD7 actor_por_4                 DE = (L / 28) * 4: el sprite de 4 bytes del actor L
+L 0x3FE9 actor_por_8                 DE = (L / 28) * 8: el sprite de 8 bytes del actor L
+L 0x3FFC toca_enemigo                El agente en el aire contra el enemigo IY: 150 puntos (200 a oscuras)
+C 0x4000 el enemigo tumbado no cuenta
+C 0x4009 los sprites del agente
+C 0x400D que enemigo es...
+C 0x4016 ...y sus sprites, desde 0xC230
+C 0x401F la caja segun su postura (0x4057)
+C 0x402B toca?
+C 0x4034 el enemigo, herido
+C 0x403F el golpe (0x8C)
+C 0x4044 150 puntos (BCD 00 01 50)...
+C 0x404F ...o 200 con la planta a oscuras
+C 0x4054 a sumar
+L 0x4067 choques_enemigo             El enemigo IX contra las 3 balas del agente y contra la lampara que cae
+C 0x406B las balas del agente: actores 0-2 (0xC0A0)
+C 0x4071 herido o muerto: nada
+C 0x4078 en la escalera...
+C 0x407F ...o saliendo por una puerta: nada
+L 0x408C choque_bala_agente          Bala del agente viva y volando: toca?
+C 0x4092 ya chocada
+L 0x409B choque_bala_sigue           Siguiente bala
+C 0x40A2 la lampara (actor 12, 0xC1F0) cayendo?
+C 0x40AC le cae encima?
+L 0x40AF choques_enemigo_fin         Fin
+L 0x40B4 bala_toca_enemigo           Caja de la bala contra el enemigo segun su postura (0x4123): 100 puntos (150 a oscuras)
+C 0x40BB saltando y mirando a la derecha, otra caja
+C 0x40C6 que bala es: su sprite desde 0xC20C
+C 0x40D8 que enemigo: sus sprites desde 0xC230
+C 0x40EA 0x4123: la caja segun la postura
+C 0x40F6 toca?
+C 0x40FF la bala se apaga...
+C 0x4103 ...y el enemigo, herido
+C 0x410E el impacto (0x8A)
+C 0x4113 100 puntos...
+C 0x411E ...o 150 a oscuras
+L 0x413B lampara_toca                La lampara cae sobre el enemigo IX: 300 puntos
+C 0x4142 los sprites de la lampara (0xC250)
+C 0x4158 la caja (0x4189)
+C 0x4164 toca?
+C 0x416D la lampara se apaga
+C 0x4171 el enemigo, herido
+C 0x417C el golpe (0x8C)
+C 0x4181 300 puntos
+L 0x419D toca_caja                   A = 1 si el sprite IY cae en la caja de HL alrededor del sprite IX
+C 0x419D arriba: la Y de IX mas el primer byte
+C 0x41A1 IY por debajo?
+C 0x41A7 abajo: mas el alto
+C 0x41A8 IY por encima?
+C 0x41AE izquierda: la X de IX mas el tercer byte
+C 0x41B2 IY a la derecha?
+C 0x41B8 derecha: mas el ancho
+C 0x41B9 pasado el borde de la pantalla, vale
+L 0x41C0 si_toca                     Toca
+L 0x41C3 no_toca                     No toca
+L 0x41C5 entrada_azotea              Ronda 1: el agente cruza la azotea hasta el primer ascensor y baja con el
+C 0x41C5 0xC004 bit 0: la entrada
+C 0x41CA los sprites del agente de 0x4288
+C 0x41D5 el agente (actor 7)...
+C 0x41D9 ...parado
+C 0x41DC anda a la derecha
+C 0x41E0 animando
+C 0x41E4 sin mandos (como en una puerta)
+C 0x41E8 el primer ascensor...
+C 0x41EC ...arriba y para pintar...
+C 0x41F4 ...en la planta 0x0D
+C 0x41FC lo pinta
+C 0x4204 la pantalla
+C 0x4207 se enciende
+C 0x420A la musica de entrada (0x83)
+C 0x420F el agente y sus sprites
+C 0x4217 sus patrones
+L 0x421A azotea_anda                 Anda hasta la X 0x74
+C 0x421A se mueve
+C 0x421D anima
+C 0x4220 espera al proximo cuadro
+C 0x4226 en el ascensor?
+C 0x422A se para
+C 0x4235 un cuadro
+C 0x4238 y una pausa
+L 0x423B azotea_ascensor             El ascensor baja con el agente dentro hasta la planta 0x13
+C 0x423B el ascensor se mueve
+C 0x423E y se pinta
+C 0x4241 0xC263 bit 4: ha dado un paso
+C 0x4248 el agente...
+C 0x4250 ...baja con el a velocidad 8 por cuadro
+C 0x4258 hacia abajo
+C 0x425C se mueve
+L 0x425F azotea_cuadro               Un cuadro
+C 0x4265 0xC16B: sin direcciones
+C 0x426A el ascensor en la planta 0x13...
+C 0x4271 ...y con la espera en 0x78?
+C 0x4278 su planta de arriba pasa a ser la 0x13
+C 0x427D 0xC17C bit 7
+C 0x4282 fin de la entrada
+B 0x3F0E =====  Choques  =====
+D 0x3FC3 0x3FD7 caja_agente        La caja de choque del agente segun su postura: arriba, alto, izquierda, ancho
+D 0x4057 0x4067 caja_enemigo       La caja de choque del enemigo segun su postura
+D 0x4123 0x413B caja_bala          La caja de choque de la bala del agente contra el enemigo, segun su postura
+D 0x4189 0x419D caja_lampara       La caja de choque de la lampara contra el enemigo, segun su postura
+B 0x41C5 =====  Entrada en la azotea (ronda 1)  =====
+D 0x4288 0x4290 agente_azotea      Los dos sprites del agente al entrar en la azotea
+
+C 0x3F0E guarda IX
+C 0x3F10 guarda IY
+C 0x3F38 IY al siguiente
+C 0x3F65 28 bytes por actor
+C 0x3F68 IY al siguiente
+C 0x3F6C recupera IY
+C 0x3F6E recupera IX
+C 0x3F71 guarda IX
+C 0x3F73 guarda IY
+C 0x3F83 menos el primero
+C 0x3F8C IY al siguiente
+C 0x3F9D recupera IY
+C 0x3F9F recupera IX
+C 0x3FFC guarda IX
+C 0x3FFE guarda IY
+C 0x4014 menos el primero
+C 0x401D IY al siguiente
+C 0x402E recupera IY
+C 0x4030 recupera IX
+C 0x4038 la peticion de sonido pendiente
+C 0x403B la muerte del agente? (no se corta)
+C 0x4041 pide el sonido
+C 0x4049 a oscuras?
+C 0x4067 guarda IX
+C 0x4069 guarda IY
+C 0x409B 28 bytes por actor
+C 0x409E IY al siguiente
+C 0x40AF recupera IY
+C 0x40B1 recupera IX
+C 0x40B4 guarda IX
+C 0x40B6 guarda IY
+C 0x40CD menos el primero
+C 0x40CF DE: su sitio en los sprites (4 bytes)
+C 0x40D6 IY al siguiente
+C 0x40DF menos el primero
+C 0x40E1 DE: su sitio en los sprites (8 bytes)
+C 0x40E8 IX al siguiente
+C 0x40F9 recupera IY
+C 0x40FB recupera IX
+C 0x4107 la peticion de sonido pendiente
+C 0x410A la muerte del agente? (no se corta)
+C 0x4110 pide el sonido
+C 0x4118 a oscuras?
+C 0x4120 a sumar
+C 0x413B guarda IX
+C 0x413D guarda IY
+C 0x4146 guarda IX
+C 0x414D menos el primero
+C 0x414F DE: su sitio en los sprites (8 bytes)
+C 0x4156 IX al siguiente
+C 0x4167 recupera IY
+C 0x4169 recupera IX
+C 0x4175 la peticion de sonido pendiente
+C 0x4178 la muerte del agente? (no se corta)
+C 0x417E pide el sonido
+C 0x4186 a sumar
+C 0x41C8 bit 0: redibujar
+C 0x41FF 0xC055: lo que hay que pintar
+C 0x4202 bit 0: redibujar
+C 0x420C pide el sonido
+C 0x4232 sus patrones
+C 0x425F pinta lo que haya cambiado
+C 0x4262 espera al cuadro siguiente
+C 0x42F3 los ascensores
+C 0x42F6 se pintan
+C 0x432E se mueve
+C 0x4331 se anima
+C 0x4334 pinta lo que haya cambiado
+C 0x4337 espera al cuadro siguiente
+C 0x4341 una pausa
+C 0x437B pide el sonido
+C 0x4381 se mueve
+C 0x4384 se anima
+C 0x439E sus patrones
+C 0x43A3 pide el sonido
+C 0x43A6 espera al cuadro siguiente
+C 0x43AC se mueve
+C 0x43AF se anima
+C 0x43CC pide el sonido
+C 0x43F4 interrupciones otra vez
+C 0x4408 espera al cuadro siguiente
+C 0x4427 espera al cuadro siguiente
+C 0x444A sin interrupciones
+C 0x4457 una pausa
+C 0x44F6 la tabla de nombres que se dibuja
+C 0x450A sin interrupciones
+C 0x4518 interrupciones otra vez
+C 0x451C pide el sonido
+C 0x4584 13 bytes por ascensor
+C 0x45A6 sus patrones
+C 0x45AB pide el sonido
+C 0x45B1 se mueve
+C 0x45B4 se anima
+C 0x45B7 espera al cuadro siguiente
+C 0x45C5 pide el sonido
+C 0x45F0 los ascensores
+C 0x45F3 se pintan
+C 0x45FC pinta lo que haya cambiado
+C 0x4602 los ascensores
+C 0x460A interrupciones otra vez
+C 0x4613 los ascensores
+C 0x4616 se pintan
+C 0x461B pide el sonido
+C 0x462F pide el sonido
+C 0x4635 bit 0: redibujar
+C 0x463A espera al cuadro siguiente
+C 0x463D una pausa
+C 0x4640 una pausa
+C 0x46E0 pide el sonido
+C 0x46F0 pide el sonido
+C 0x46FE bit 0: redibujar
+C 0x473D la tabla de nombres que se dibuja
+C 0x4765 interrupciones otra vez
+C 0x476B pide el sonido
+C 0x4771 una pausa
+C 0x4774 una pausa
+C 0x4777 una pausa
+C 0x47C0 la palabra de bits
+C 0x47E0 sus datos
+C 0x47F1 interrupciones otra vez
+C 0x4819 la palabra de bits
+C 0x4834 la palabra de bits
+C 0x48D9 guarda IX
+C 0x4AC3 0xC055: lo que hay que pintar
+C 0x4AC6 bit 0: redibujar
+C 0x4B10 menos el primero
+C 0x4BB7 0xC055: lo que hay que pintar
+C 0x4BBA bit 0: redibujar
+C 0x4BEC 0xC055: lo que hay que pintar
+C 0x4BEF bit 0: redibujar
+C 0x4C04 la peticion de sonido pendiente
+C 0x4C07 la muerte del agente? (no se corta)
+C 0x4C0D pide el sonido
+C 0x4C5C a sumar
+C 0x4CB5 bit 0: redibujar
+C 0x4CB8 0xC055: lo que hay que pintar
+C 0x4CD8 la palabra de bits
+C 0x4CF3 la palabra de bits
+C 0x4D09 guarda IX
+C 0x4D96 la vista
+C 0x4DE8 la vista
+C 0x4EFC lo que pisa
+C 0x4F16 la peticion de sonido pendiente
+C 0x4F19 la muerte del agente? (no se corta)
+C 0x4F1E pide el sonido
+C 0x4FAE lo que pisa
+C 0x502F lo que pisa
+C 0x5161 la vista
+C 0x51B2 lo que pisa
+C 0x51C2 desaparece
+C 0x5256 lo que pisa
+C 0x5260 13 bytes por ascensor
+C 0x5294 interrupciones otra vez
+C 0x529A 28 bytes por actor
+C 0x52B8 IX al siguiente
+C 0x52D2 tiempo para el VDP
+C 0x52D3 tiempo para el VDP
+C 0x52D5 al VDP
+C 0x52DA al VDP
+C 0x5353 la tabla de nombres que se dibuja
+C 0x5377 tiempo para el VDP
+C 0x5378 tiempo para el VDP
+C 0x537A al VDP
+C 0x537F al VDP
+C 0x5392 IX al siguiente
+C 0x53BD la tabla de nombres que se dibuja
+C 0x53DD tiempo para el VDP
+C 0x53DE tiempo para el VDP
+C 0x53E1 al VDP
+C 0x53EF tiempo para el VDP
+C 0x53F0 tiempo para el VDP
+C 0x53F3 al VDP
+C 0x5403 tiempo para el VDP
+C 0x5404 tiempo para el VDP
+C 0x5407 al VDP
+C 0x5409 tiempo para el VDP
+C 0x540A tiempo para el VDP
+C 0x540B al VDP
+C 0x540D tiempo para el VDP
+C 0x540E tiempo para el VDP
+C 0x540F al VDP
+C 0x5488 tiempo para el VDP
+C 0x5489 tiempo para el VDP
+C 0x5498 tiempo para el VDP
+C 0x5499 tiempo para el VDP
+C 0x549C al VDP
+C 0x54B5 13 bytes por ascensor
+C 0x54B8 IX al siguiente
+C 0x54C0 la tabla de nombres que se dibuja
+C 0x55CE la tabla de nombres que se dibuja
+C 0x55DA la tabla de nombres que se dibuja
+C 0x55E6 la tabla de nombres que se dibuja
+C 0x55ED la direccion de escritura
+C 0x560A al VDP
+C 0x561E al VDP
+C 0x562A la vista
+C 0x564A la tabla de nombres que se dibuja
+C 0x5657 tiempo para el VDP
+C 0x5658 tiempo para el VDP
+C 0x565B al VDP
+C 0x5668 28 bytes por actor
+C 0x5686 IX al siguiente
+C 0x568E bit 0: redibujar
+C 0x5692 sin interrupciones
+C 0x5696 espera al cuadro siguiente
+C 0x56AA bit 0: redibujar
+C 0x56B8 una pausa
+C 0x5762 interrupciones otra vez
+C 0x5768 pide el sonido
+C 0x576B espera al cuadro siguiente
+C 0x57CD sin interrupciones
+C 0x57DA una pausa
+C 0x57E6 los ascensores
+C 0x57E9 se pintan
+C 0x57F2 pinta lo que haya cambiado
+C 0x57FF interrupciones otra vez
+C 0x580F pide el sonido
+C 0x5812 espera al cuadro siguiente
+C 0x5848 se anima
+C 0x584B se mueve
+C 0x5858 los ascensores
+C 0x5865 se pintan
+C 0x586E pinta lo que haya cambiado
+C 0x5978 una pausa
+C 0x597B una pausa
+C 0x597E sin interrupciones
+C 0x599D sin interrupciones
+C 0x5AC1 bit 0: redibujar
+C 0x5ADF interrupciones otra vez
+C 0x5B16 la direccion de escritura
+L 0x4290 fin_de_vida                 La vista llega al sotano o el agente muere: coche, vuelta a las puertas rojas o vida perdida
+C 0x4290 0xC004 bit 7: fuera de la partida
+C 0x4295 los actores 0-6 a cero
+C 0x42A2 los enemigos y la lampara a cero
+C 0x42AF los sprites de balas a cero
+C 0x42BC los de enemigos y lampara a cero
+C 0x42C9 el agente ha muerto...
+C 0x42D0 ...o esta herido: vida perdida
+C 0x42D8 en el aire...
+C 0x42DF ...se le pone en el suelo (Y 0x51)
+L 0x42E9 al_sotano                   El agente en el sotano: el ascensor del sotano baja con el
+C 0x42E9 sin musica
+C 0x42EC el ascensor del sotano...
+C 0x42EF ...baja
+L 0x42F3 sotano_baja                 Un cuadro de la bajada
+C 0x42FC ha llegado abajo...
+C 0x4307 ...y se ha parado?
+C 0x430E ha dado un paso?
+C 0x4314 el agente baja con el
+C 0x431C 8 pixeles
+C 0x4327 sus patrones
+C 0x432A hacia abajo
+L 0x4334 sotano_cuadro               Pinta y espera
+C 0x433A sin direcciones
+L 0x4341 sotano_llega                Abajo: si quedan puertas rojas por abrir, vuelve a por ellas; si no, al coche
+C 0x434C las 16 bytes de puertas rojas que quedan
+C 0x4353 alguna sin abrir: de vuelta arriba
+C 0x4359 sin aviso de tiempo pendiente
+C 0x435D el agente anda hacia el coche
+C 0x4369 vivo, de pie
+C 0x4371 hacia la izquierda
+L 0x4379 al_coche                    Anda hasta la X 0x24 con el ruido de los pasos
+C 0x437E un cuadro
+C 0x4387 en el coche?
+C 0x438E salta: arriba y a la izquierda
+C 0x439A la animacion del salto
+C 0x43A1 el sonido del salto
+L 0x43A6 salta_al_coche              El salto hasta caer en el coche
+C 0x43B2 a media curva...
+C 0x43B9 ...deja de ir a la izquierda
+C 0x43C1 hasta que aterriza
+C 0x43C7 el agente desaparece: va en el coche
+C 0x43CA la musica del coche (0x9D)
+C 0x43CF cuatro tiles vacios (0x80) en dos filas de las dos tablas de nombres
+C 0x43E8 el dibujo del coche al patron de sprite 0x1F60
+C 0x43F5 los cuatro sprites del coche (0x4476)
+C 0x4400 32 cuadros...
+C 0x4405 ...4 bytes por sprite
+L 0x4408 coche_bota                  El coche bota: sus 4 sprites suben y bajan un pixel cada cuadro
+C 0x440D la Y de los cuatro
+C 0x4413 cada dos cuadros cambia de sentido
+L 0x441A coche_baja                  Un pixel abajo
+L 0x441B coche_sigue                 Al siguiente sprite
+L 0x4427 coche_se_va                 El coche se va a la derecha hasta salir; por el camino, la bonificacion
+C 0x442A la X del primero
+C 0x442F fuera de la pantalla: fin
+C 0x4436 un pixel a la derecha
+C 0x4437 el sprite que sale por la derecha se borra
+C 0x443D la bonificacion segun la X
+L 0x4442 borra_cuatro                Cuatro tiles 0x80 (vacios) en la VRAM desde HL
+L 0x444A ronda_hecha                 Coche fuera: la ronda siguiente
+C 0x444B el dibujo de la bala otra vez (0x44A6)
+C 0x445A quita la vuelta: no vuelve a la partida
+C 0x445B la ronda siguiente
+C 0x4462 la vista arriba del todo
+L 0x446A borra_sprite_coche           Un sprite del coche fuera de la pantalla: Y, X, patron y color a cero
+L 0x44C6 bonificacion                Al pasar el coche: el rotulo y los puntos, 1.000 por ronda
+C 0x44CB antes de 0x48 nada
+C 0x44CE en 0x48 el sonido 0x9A
+C 0x44D1 en 0x80 los puntos
+C 0x44D5 en 0x88 la otra cifra
+C 0x44D9 de 0xB0 en adelante nada
+C 0x44DC cada 8 pixeles...
+C 0x44DF ...un trozo del rotulo (0x4551)
+L 0x44EF rotulo_coche                Dos tiles (uno debajo de otro) en la tabla de nombres que se ve
+C 0x44F0 fila 0x289: bajo el coche
+C 0x4509 sin interrupciones
+C 0x450C el de arriba
+C 0x4515 el de abajo
+L 0x451A son_bonificacion            El sonido de la bonificacion (0x9A)
+L 0x4521 puntos_ronda                1.000 puntos por la ronda: la ronda + 1 en BCD, en la cifra de los millares
+C 0x4521 D:E = la ronda + 1
+C 0x4525 la cifra baja, a los millares
+C 0x452D a sumar
+C 0x4531 la cifra baja, para luego
+C 0x4535 la cifra de las decenas...
+L 0x453B cifra_coche                 Los dos tiles de la cifra A (0x456B)
+L 0x4545 cifra_vacia                 Sin decenas: un hueco (0x457F)
+L 0x454A cifra_unidades              Y la de las unidades, en la columna 8
+L 0x4581 vuelve_a_puertas            Quedan puertas rojas: el agente salta del ascensor y la vista sube hasta la primera que falta
+C 0x4581 los 11 ascensores, sin espera
+C 0x458E mirando hacia donde miraba
+C 0x4596 arriba
+C 0x459A el salto
+C 0x45A9 su sonido
+L 0x45AE salto_puertas               El salto
+C 0x45C0 una pausa
+C 0x45C3 el sonido de volver (0x9B)
+C 0x45C8 el agente desaparece
+C 0x45CB la primera puerta roja sin abrir, a 0xC073
+C 0x45CE cada 6 cuadros la vista sube una planta
+C 0x45D0 la columna de la puerta, para luego
+C 0x45D4 la fila de la puerta, menos una
+L 0x45D9 vista_a_puerta              Sube la vista de 8 en 8 hasta la fila de la puerta
+C 0x45DD 6 cuadros por paso
+C 0x45DF la vista, una fila arriba
+C 0x45E3 en la fila de la puerta?
+C 0x45EA cambiar de tabla de nombres
+C 0x45EF y redibujar lo que se ve
+L 0x4602 vista_espera                Entre paso y paso
+L 0x4605 vista_cuadro                Un cuadro con la interrupcion
+L 0x4613 vista_llega                 Llega: el agente reaparece en la columna de la puerta y sigue la partida
+C 0x4619 el sonido de llegada (0x9C)
+C 0x461E la columna de la puerta...
+C 0x4624 ...por 8: la X donde aparece el agente
+C 0x462A todo listo para seguir
+C 0x462D la musica de la partida
+C 0x4632 y se mira el aviso de tiempo
+L 0x463A vida_perdida                El agente ha muerto: una vida menos; sin vidas, se acaba; con dos jugadores, cambia de turno
+C 0x4643 quita la vuelta
+C 0x4644 una vida menos...
+C 0x4648 ...si quedan
+C 0x464D la vista al principio de su planta...
+C 0x4652 ...entre 0x13...
+C 0x4656 ...y 0xA3
+C 0x465A en pasos de 6
+L 0x4665 sin_vidas                   Sin vidas: GAME OVER; si el otro jugador tiene vidas, le toca
+C 0x4668 el otro jugador tiene vidas?
+C 0x466F intercambia los datos de los jugadores
+C 0x4672 los datos de este, a cero
+C 0x467F el otro jugador
+L 0x4689 vista_arriba                La vista arriba: 0x0D
+L 0x468D vista_abajo                 La vista abajo: 0xA3
+L 0x4691 vista_planta                La planta, en pasos de 6 desde 0x0D
+L 0x4699 cambia_turno                Con dos jugadores, el turno pasa al otro si tiene vidas
+C 0x469C dos jugadores?
+C 0x46A3 el otro tiene vidas?
+C 0x46A9 cambia de jugador
+C 0x46B1 y de datos
+C 0x46B4 la primera vez del jugador 2 (tres vidas y sin puntos)...
+C 0x46C2 ...empieza su ronda desde el principio
+L 0x46CE ronda_desde_cero            Borra las puertas rojas y el resto del estado de la ronda y monta otra
+C 0x46DB sin musica
+C 0x46DE la musica de la partida
+L 0x46E6 sigue_vida                  El agente vuelve a la X 0x64 y sigue la ronda
+C 0x46EB todo listo
+C 0x46EE la musica de la partida
+C 0x46F3 antes del bloque 59 no hay aviso
+C 0x46FB si ya ha pasado, el aviso otra vez
+L 0x4703 limpia_partida              0xC04C-0xC09F a cero y 0xC099 = 1 (el agente reaparece)
+L 0x4716 fin_de_partida              Sin vidas en ninguno: todo a cero y al titulo
+C 0x4716 sin vidas extra dadas
+C 0x471D 0xC012-0xC3FF a cero
+C 0x472A la pila, de nuevo
+C 0x4730 al titulo
+L 0x4733 game_over                   "1UP GAME OVER" o "2UP GAME OVER" en la fila 12 y su musica (0x84)
+C 0x4733 pantalla apagada
+C 0x4737 la fila 12, columna 8
+C 0x474D el jugador 1...
+C 0x4754 ...su rotulo
+L 0x475C game_over_2                 ...o el del jugador 2
+L 0x4762 game_over_pon               Al tile
+C 0x4766 pantalla encendida
+C 0x4769 la musica del fin (0x84)
+C 0x476E cuatro pausas largas
+L 0x4799 cambia_jugador              Intercambia los 28 bytes de 0xC012 (el otro jugador) con los de 0xC02E (el que juega)
+L 0x47AB primera_roja                0xC073 = la primera puerta roja que queda (fila, columna, lado), una fila mas arriba
+C 0x47B2 a 0xC073
+C 0x47B6 cada 16 puertas...
+C 0x47BA ...su palabra de bits
+C 0x47CA el bit de esta puerta
+C 0x47CB roja: es esta
+C 0x47CD la siguiente
+C 0x47D4 hasta las 118
+L 0x47D9 roja_encontrada             Sus datos, con la fila 11 mas arriba
+L 0x47EC fin_cuadro                  Avisa a la interrupcion y espera al cuadro siguiente
+B 0x4290 =====  Fin de la vida o de la ronda  =====
+D 0x4476 0x4486 sprites_coche      Los cuatro sprites del coche: Y, X, patron y color
+D 0x4486 0x44A6 dibujo_coche       El patron de sprite del coche (32 bytes a 0x1F60)
+D 0x44A6 0x44C6 dibujo_bala        El dibujo de la bala (0xEC), para devolverlo a 0x1F60 al acabar el coche
+D 0x4551 0x4581 rotulo_bonus       Los tiles del rotulo de la bonificacion, de dos en dos
+D 0x477B 0x4799 rotulo_game_over   " 1UP GAME OVER  2UP GAME OVER "
+L 0x47F5 puertas_en_vista            Al redibujar: las puertas rojas que quedan en la vista, a 0xC073 (hasta 3, fila, columna y lado)
+C 0x47F5 solo si hay que redibujar
+C 0x47FB la lista, a 0xFF
+C 0x480C la primera puerta de la vista y cuantas mirar
+C 0x4811 su palabra de bits
+C 0x481C se corre hasta su bit
+L 0x482A puerta_palabra              Cada 16 puertas, la palabra siguiente
+L 0x4837 puerta_mira                 El bit de la puerta: si es roja, a la lista
+C 0x483C sus datos a la lista
+L 0x4840 puerta_sigue                Una menos que mirar
+C 0x4848 la siguiente puerta
+C 0x484F hasta las 118
+L 0x4854 rango_puertas               0xC08C la primera puerta que puede verse y 0xC08D cuantas, segun la vista (tabla 0x487F)
+C 0x4854 la vista en filas de 6 desde la 13
+C 0x485D pasada la 0x48, la segunda mitad de la tabla
+L 0x4865 rango_divide                Entre 6
+L 0x486F rango_lee                   Los dos bytes de la tabla
+L 0x48BD palabra_bits                HL = la palabra de bits (16 puertas o lamparas) de la tabla HL para el numero A
+C 0x48BD A / 16 * 2: el desplazamiento
+L 0x48CB datos_puerta                Copia a IX la fila y la columna de la puerta 0xC08C y su lado (bit 7 del tercer byte)
+C 0x48CB la puerta por 3
+C 0x48DC fila y columna
+C 0x48E1 el lado
+C 0x48E6 IX a la siguiente entrada
+L 0x4A4F en_puerta                   Si la persona esta entrando o saliendo por una puerta, el paso segun (ix+0x10) and 7
+C 0x4A4F herido: deja la puerta
+C 0x4A5E bit 5: en una puerta
+C 0x4A64 el paso: 0x20-0x26
+L 0x4A7B puerta_nada                 Paso 4: nada
+L 0x4A7C puerta_llega                Paso 0: ante la puerta 32 cuadros; luego se vuelve hacia ella
+C 0x4A86 mira hacia la puerta
+C 0x4A96 al paso 1
+L 0x4A9F puerta_abre                 Paso 1: abre la puerta, entra andando y al cuadro 0x24 desaparece
+C 0x4AA8 en el cuadro 1 se abre
+C 0x4AAC en el 16 echa a andar
+C 0x4AB0 en el 0x24 ya esta dentro
+L 0x4AB4 puerta_entra                Anda hacia dentro
+L 0x4AC0 puerta_dibuja               Pinta la puerta abierta y pide redibujar
+L 0x4AC8 puerta_tapa                 Bit 6 de (ix+0xD): tapada por la puerta
+L 0x4ACD puerta_dentro               Al paso 2
+L 0x4AD6 puerta_pinta                Repinta la puerta en la tabla de nombres que toca
+L 0x4AFE dir_en_tabla                (ix+0x14) = la misma direccion + DE pero en la tabla de nombres que se dibuja
+C 0x4B0D la tabla de arriba (0x3C00)?
+C 0x4B12 la que toca
+L 0x4B1E puerta_abierta              El dibujo de la puerta abierta hacia su lado
+C 0x4B1E una fila arriba y un tile a un lado
+L 0x4B2E puerta_dibujo               (ix+0x16) = los tiles de la puerta segun A (0x4ADE)
+L 0x4B41 puerta_escondido            Paso 2: dentro; el enemigo desaparece y el agente espera
+C 0x4B41 los sprites fuera
+C 0x4B49 quieto
+C 0x4B51 el agente...
+C 0x4B59 ...el enemigo se va
+L 0x4B5C puerta_espera               Al paso 3
+L 0x4B65 puerta_sale                 Paso 3: el agente sale al pulsar hacia fuera tras 32 cuadros (o a los 256)
+C 0x4B6C a los 256 sale solo
+C 0x4B6E antes de 32 no
+C 0x4B71 el agente...
+C 0x4B79 ...sale cuando pulsa hacia fuera
+L 0x4B86 puerta_fuera                Sale: hacia fuera, en su sitio y con la puerta abierta
+C 0x4B95 (ix+0x12): la Y guardada
+C 0x4BA0 (ix+0x11): la X
+C 0x4BA9 velocidad 0.5
+C 0x4BB4 la puerta abierta
+C 0x4BBC al paso 5
+L 0x4BC5 puerta_cierra               Paso 5: a los 10 cuadros cierra la puerta
+L 0x4BDB puerta_cerrada              Cerrada: el agente recibe el documento
+C 0x4BDB se da la vuelta
+C 0x4BF1 ya no tapado
+C 0x4BF5 al paso 6
+C 0x4BFD solo el agente:
+C 0x4C0B el sonido del documento (0x99)
+C 0x4C10 el destello 0xFF cuadros
+C 0x4C15 color 0xB del primer sprite del destello
+C 0x4C1A el segundo sprite, sobre el agente
+C 0x4C34 patron 0xF8
+C 0x4C38 color 9
+L 0x4C27 destello_pon                La Y y la X del sprite del destello
+L 0x4C3B puerta_fin                  Paso 6: a los 16 cuadros acaba; el agente gana 500 puntos y la puerta deja de ser roja
+C 0x4C45 fuera de la puerta
+C 0x4C50 el agente...
+C 0x4C57 ...500 puntos
+C 0x4C5F la direccion de la puerta...
+C 0x4C6F ...su fila en el edificio
+C 0x4C73 y su columna
+C 0x4C77 la busca entre las 118 puertas
+L 0x4C7D busca_entrada               Compara la fila
+L 0x4C82 busca_sigue                 La siguiente entrada
+L 0x4C87 busca_columna               Compara la columna
+C 0x4C8D el numero de bit de la puerta
+C 0x4C91 la mascara con su bit a cero (0x4E29)
+C 0x4C9E la palabra de 0xC038
+C 0x4CAB el bit a cero: la puerta ya no es roja
+C 0x4CB2 redibujar
+L 0x4CB8 lamparas_en_vista           Al redibujar: las lamparas rotas de la vista, a 0xC07C (tabla 0x4D2A)
+C 0x4CBE la lista a 0xFF
+C 0x4CC9 la primera lampara de la vista
+C 0x4CD0 la palabra de bits de 0xC032
+L 0x4CE4 lampara_corre               Hasta su bit
+L 0x4CE9 lampara_palabra             Cada 16, la palabra siguiente
+L 0x4CF6 lampara_mira                El bit: encendida (1) se salta; rota (0), a la lista
+C 0x4CFC sus dos primeros bytes (fila y columna)
+L 0x4D16 lampara_sigue               La siguiente, hasta 8 o las 36
+L 0x4D96 rango_lamparas              0xC08C la primera lampara que puede verse (tabla 0x4DBE), y se miran 8
+L 0x4DDD rompe_lampara               La bala ha dado a una lampara: busca cual por su fila y su lado, y borra su bit en 0xC032
+C 0x4DDD la fila de la bala en el edificio
+C 0x4DEC entre las 36
+L 0x4DFB lampara_hallada             La de la derecha si la X pasa de 0x80
+L 0x4E06 lampara_bit                 Su mascara (0x4E29) y su palabra
+C 0x4E21 el bit a cero: rota
+B 0x47F5 =====  Puertas rojas y lamparas  =====
+D 0x487F 0x48BD rango_puertas_d    Primera puerta y cuantas, para cada tramo de la vista
+D 0x48ED 0x4A4F puertas            Las 118 puertas del edificio: fila, columna y lado (bit 7) + su numero de bit (bits 0-6)
+D 0x4A6D 0x4A7B pasos_puerta       Los 7 pasos de la puerta
+D 0x4ADE 0x4AFE puerta_tiles       Los tiles de la puerta abierta: 4 por tipo y por lado
+D 0x4D2A 0x4D96 lamparas           Las 36 lamparas: fila, columna y numero de bit
+D 0x4DBE 0x4DDD rango_lamparas_d   La primera lampara para cada tramo de la vista
+D 0x4E29 0x4E49 mascaras           Las 16 mascaras de un bit a cero, de 0x7FFF a 0xFFFE
+L 0x4E49 suelo_huecos                La persona y el suelo: aterriza, pasa a una cabina, cae por un hueco o anda por la cabina
+C 0x4E49 hacia donde mira
+C 0x4E4C saltando: el aterrizaje
+C 0x4E53 ya en una cabina...
+C 0x4E5A ...o el suelo es una cabina
+C 0x4E61 lo que pisa
+C 0x4E65 escalera o puerta: nada
+C 0x4E6A bit 4: pared
+C 0x4E6E 0: aire, cae
+C 0x4E72 bits 0-1: el borde de un hueco
+C 0x4E77 anda hacia el?
+C 0x4E7F el tile de los pies
+C 0x4E85 bit 2: sigue habiendo suelo
+C 0x4E88 se para
+C 0x4E90 los dos tiles bajo los pies
+C 0x4E99 0x10 delante: espera antes de caer
+C 0x4E9E 0x40: la cabina, nada
+C 0x4EA2 si no, pasa a la cabina
+L 0x4EA9 borde_hueco                 En el borde de tipo 3, solo si acaba de pulsar hacia el
+L 0x4EBB a_cabina                    Pasa a la cabina
+L 0x4EC2 espera_borde                Ante la pared: 32 cuadros de espera (bit 4 de (ix+0x10))
+L 0x4ED1 sin_espera                  Sin espera
+L 0x4ED6 cuenta_borde                Un cuadro menos
+L 0x4EDA cae_hueco                   Cae por el hueco: 8 pixeles al lado, 16 abajo y estado de caida
+C 0x4EE5 la X, hacia el hueco
+C 0x4EEF la Y, 16 mas abajo
+C 0x4EFF (ix+0xE) = 0x20: cayendo
+C 0x4F03 hacia abajo, velocidad 2
+C 0x4F0F el agente...
+C 0x4F1C ...con el sonido de la caida (0x8E)
+L 0x4F22 aterriza_salto                  Saltando: si baja a una planta o a una cabina, aterriza
+C 0x4F22 por encima de 0x45 no
+C 0x4F29 sobre la pared (0x10) o la cabina vacia (0x42)...
+C 0x4F34 ...con el borde (4) arriba: aterriza
+L 0x4F42 aterriza_mira               Los pies sobre la cabina (0x41) o el borde (4)?
+L 0x4F58 aterriza_pared              Sobre la pared o la cabina vacia: aterriza
+L 0x4F65 aterriza_centro             Sobre la cabina: solo en el centro del tile, sin suelo y quieto o andando
+L 0x4F7A aterrizado                  De pie en la planta: Y 0x51, velocidad 0.5 y X al centro del tile
+C 0x4F7A de pie
+C 0x4F96 la Y de la planta: 0x51 y 0x61
+C 0x4FA1 la X al centro
+L 0x4FB6 anda_cabina                 Andando: lo que hay delante (cabina, puertas de la cabina, pared)
+C 0x4FBC los tres tiles de delante
+C 0x4FC4 ya en la cabina
+C 0x4FCB la cabina vacia (0x42)...
+C 0x4FD1 ...la puerta de la cabina (0x52)...
+C 0x4FD6 ...la cabina con alguien (0x41)...
+C 0x4FDB ...0x51...
+C 0x4FE0 ...la cabina 0x40
+C 0x4FE5 la pared?
+C 0x4FEA los de la cabeza
+L 0x500D a_ascensor                  Entra en el ascensor: al centro de la cabina
+C 0x5015 la planta del ascensor
+C 0x5032 sin decimales
+C 0x5036 todos los ascensores esperan
+C 0x5039 dentro (bit 6)
+L 0x5042 cabina_puerta_mira          La puerta de la cabina: entra si dentro hay hueco
+L 0x5060 cabina_quieto               Sin subir ni bajar
+L 0x506A cabina_mira                 La cabina ocupada
+L 0x5088 dentro_cabina               Dentro del ascensor
+L 0x509A ante_pared                  Ante una pared: espera o se para segun la cabeza
+C 0x50AD 32 cuadros
+C 0x50B5 bit 5 de (ix+0xD): saltando en una cabina
+L 0x50BF para_en_pared               Se para y se corre un pixel hacia atras
+L 0x50D6 salto_cabina_fin            Fin del salto en la cabina
+L 0x50E9 pared_cabeza                La cabeza contra la pared
+L 0x50F4 sin_pared                   Sin pared
+L 0x50F8 cabina_techo                0x40: dentro de la cabina
+L 0x5101 fuera_cabina                Fuera de la cabina
+L 0x5106 en_cabina                   Ya en la cabina: sale si no hay nada delante
+L 0x5118 cabina_pared                Pared delante
+L 0x5127 cabina_anda                 En la cabina: se mueve con ella o sale
+C 0x5130 el tile de los pies
+C 0x5139 los dos de delante
+C 0x5144 sale
+L 0x5148 cabina_sigue                El agente en la cabina: la vista se corre con el ascensor
+C 0x5150 redibujar
+C 0x5158 hacia donde se mueve el ascensor
+C 0x515E 0xC098: cuantas plantas baja la vista
+C 0x5165 al fondo
+L 0x516F enemigo_cabina              El enemigo se mueve con la cabina
+C 0x517C fuera de la vista: desaparece
+L 0x5190 cabina_fuera                Fuera de la cabina
+L 0x5197 al_centro_tile              La X al centro del tile hacia donde mira
+L 0x51C2 enemigo_fuera               Desaparece
+L 0x51C6 tile_lado                   A = el tile de HL o el de dos mas alla segun hacia donde va (0xC08D bit 3)
+L 0x51D1 tiles_columna               C = OR de B tiles de la columna (cada 4 bytes); 0xC08C el primero con bits 0-2
+L 0x51DA tiles_sigue                 Uno mas
+L 0x51EA tiles_suma                  Lo junta
+L 0x51F4 planta_ascensor             L = la planta del ascensor y 0xC098 lo que hay que correr la vista
+C 0x51F6 la altura del sprite: tres casos
+C 0x5204 los tres tiles de la cabeza
+C 0x5213 la cabina, segun donde esta
+C 0x5229 redibujar
+L 0x5203 planta_mira                 Mira la cabina
+L 0x5229 planta_redibuja             Redibuja
+L 0x523A al_centro_mira              La X al centro hacia donde mira
+L 0x5245 corre_x                     La X mas C, al multiplo de 4, y lee el suelo
+L 0x525A espera_ascensores           La espera (ix+1) de los 11 ascensores = L
+L 0x5268 redibuja                    Si hace falta, pinta la vista en la otra tabla de nombres: edificio, sotano, ascensores, puertas y lamparas
+C 0x5268 nada que redibujar
+C 0x526E sin interrupciones mientras se escribe en la VRAM
+C 0x526F la primera vez, la tabla 0x3800
+C 0x527A las filas del edificio
+C 0x527D el sotano
+C 0x5280 los ascensores
+C 0x5283 las puertas abiertas
+C 0x5286 las puertas rojas
+C 0x5289 las lamparas rotas
+C 0x528C lo que tapan las puertas
+C 0x528F a cambiar de tabla en la interrupcion
+L 0x5296 pinta_puertas_abiertas      Las puertas que estan abriendose (bit 7 de (ix+0xD)) de los actores 7-11
+C 0x52A5 pide pintarse?
+C 0x52AB ya se pinta
+C 0x52B1 dos filas
+L 0x52B8 pinta_sigue                 Siguiente actor
+L 0x52BD pinta_trozo                 B filas de dos tiles de (ix+0x16) en (ix+0x14), sin pasar del final de la vista
+C 0x52C9 la direccion
+C 0x52D4 el de la izquierda...
+C 0x52D8 ...y el de la derecha
+C 0x52DD la fila siguiente
+C 0x52E3 el final de la vista
+L 0x52F9 pinta_rojas                 Las 3 puertas rojas de la lista (0xC073): enteras o cortadas por el borde de la vista
+C 0x52FF fila 0xFF: fin
+C 0x5306 la fila en la vista
+C 0x5313 fuera por arriba
+C 0x5317 fuera por abajo
+C 0x531B cortada por arriba
+C 0x531F cortada por abajo
+C 0x5323 entera: 4 filas
+L 0x532B pinta_rojas_fin             Fin
+L 0x532D roja_arriba                 Cortada por arriba: las filas que se ven
+L 0x533C pinta_rojas_sigue           Siguiente puerta
+L 0x533E roja_abajo                  Cortada por abajo
+L 0x5348 roja_pinta                  La direccion y los tiles (0x5398, segun lado y primera fila)
+C 0x5350 la columna
+C 0x5358 cuantas filas
+C 0x5360 el lado: 8 bytes cada uno
+L 0x536F roja_fila                   Dos tiles por fila
+L 0x538F roja_siguiente              Siguiente
+L 0x53A8 pinta_sotano                Al fondo, el hueco del ascensor del sotano y su cable (tabla 0x5415)
+C 0x53A8 solo con la vista por debajo de 0xB4
+C 0x53AE tres bytes por paso
+C 0x53C6 la columna del ascensor del sotano (0x542D)
+C 0x53DF los dos topes del hueco (0xDD)
+C 0x53F8 y el cable (0x8C), tres tiles por fila
+L 0x53FB sotano_fila                 Una fila del cable
+L 0x5432 pinta_ascensores            Los ascensores que han cambiado: la cabina y el hueco, y el cable vacio (0x8D) pasa a ser cable (0x8C)
+C 0x5439 bit 4: ha cambiado
+C 0x5443 sin filas: solo el cable
+C 0x5449 filas, direccion y tiles
+L 0x5458 ascensor_fila               Tres tiles por fila
+L 0x5469 ascensor_tile               Uno
+L 0x547D cable_abajo                 Debajo de la cabina, el cable
+L 0x5482 cable_fila                  Mientras sea 0x8D, se pone 0x8C
+L 0x54A1 pinta_ascensores_sigue      Siguiente
+L 0x54A3 ascensor_sin_cabina         Sin cabina a la vista: solo el cable
+L 0x54AD ascensor_hecho              Ya pintado
+L 0x54BD pinta_edificio              Las 20 filas de la vista: cada fila del edificio es un tipo (0x5500) de 32 tiles (0x71DF)
+C 0x54BD la fila 2 de la tabla
+C 0x54D4 la fila del edificio: la vista menos 6
+C 0x54DA 20 filas
+L 0x54DC edificio_fila               Su tipo, por 32
+C 0x54EB los tiles de 0x71DF
+L 0x54F3 edificio_tile               32 tiles seguidos
+L 0x55C9 marcador_cifras             Los puntos del jugador 1, el record y los del jugador 2 en la fila de arriba
+L 0x55ED cifras                      Seis cifras BCD de DE hacia atras, con los ceros de la izquierda en blanco
+L 0x55F4 cifra_alta                  La cifra alta del byte
+L 0x5605 cero                        Un cero
+L 0x5606 cifra                       La cifra
+L 0x560A cifra_baja                  La cifra baja
+L 0x5619 cero_bajo                   Un cero
+L 0x561A cifra_b                     La cifra
+L 0x561E cifra_sigue                 El byte siguiente
+L 0x5624 pinta_lamparas_rotas        Las lamparas rotas de la lista (0xC07C) que se ven: un tile 0xDB en su sitio
+L 0x565D lampara_siguiente           Siguiente
+L 0x5664 pinta_tapado                Lo que tapan las puertas (bit 6 de (ix+0xD)) de los actores 7-11: 4 filas
+L 0x5686 tapado_sigue                Siguiente
+L 0x568B titulo                      El titulo hasta que se pulsa o acaba su animacion
+C 0x568B 0xC005: demostracion, bit 0
+C 0x5693 la animacion del titulo
+C 0x569C un boton?
+C 0x56A0 o se acabo la animacion
+L 0x56A7 titulo_texto                La pantalla de los rotulos: logotipo, PUSH START, ORIGINAL GAME TAITO 1983, REPROGRAMMED SEGA 1985
+C 0x56AE el reloj a cero
+C 0x56BB la tabla de nombres a espacios
+C 0x56C6 el logotipo, 7 filas
+C 0x571A "PUSH 1PLAY START BUTTON"
+C 0x5726 "OR"
+C 0x5732 "PUSH 2PLAY START BUTTON"...
+C 0x573E ...con el 2
+C 0x574A "ORIGINAL GAME : (c) TAITO 1983"
+C 0x5756 "REPROGRAMMED GAME:(c) SEGA 1985"
+C 0x5766 la musica del titulo (0x91)
+L 0x576B titulo_espera               Boton 2: dos jugadores; boton 1: uno; si no, al rato una demostracion
+C 0x5775 dos jugadores: el segundo con 3 vidas
+L 0x577F titulo_boton1               Un jugador
+L 0x578A titulo_tiempo               A los 3 bloques y 255 cuadros, una demostracion
+C 0x5798 la demostracion siguiente: 1, 2, 3, 1...
+C 0x57A9 empieza en la vista 0x13...
+C 0x57B0 ...0x4F...
+C 0x57B6 ...o 0x97
+C 0x57BC en la ronda 3
+C 0x57C1 con 3 vidas
+C 0x57C6 en el edificio 0
+C 0x57CA monta la partida como siempre
+C 0x57F5 cambiar de tabla
+C 0x5803 en juego
+C 0x580D la musica de la partida
+L 0x5812 demo_cuadro                 Un cuadro de demostracion: el agente con su mando grabado
+C 0x5815 un boton: a jugar
+C 0x581D el agente
+C 0x5821 su mando grabado
+C 0x5824 enemigos
+C 0x582D los 13 actores como en la partida
+L 0x5831 demo_actor                  Un actor
+L 0x5842 demo_actor_hecho            Anima y mueve
+L 0x584E demo_actor_sigue            Siguiente
+C 0x5855 la vista
+C 0x585B el agente ha muerto: fin de la demostracion
+L 0x5877 jugadores                   A = 0 un jugador o 2 dos: puntos a cero, 3 vidas, ronda 1, vista arriba
+C 0x5886 dos instrucciones sobrantes: HL y BC se cargan otra vez enseguida
+L 0x5978 demo_fin                    Fin de la demostracion: al titulo
+L 0x599D demo_boton                  Se pulsa durante la demostracion: a la pantalla de los rotulos
+L 0x59BC mando_grabado               El mando del agente en la demostracion: pares (mando, cuadros) de 0x59F5
+C 0x59C4 0xC09A: el paso
+C 0x59D1 64 bytes por demostracion
+C 0x59E3 el mando
+C 0x59E6 aun dura?
+C 0x59EC los cuadros del paso siguiente
+L 0x5AB5 anima_titulo            Primera vez: carga el logotipo grande; luego hace correr sus colores 24 pasos
+C 0x5AC0 carga el dibujo del titulo
+C 0x5AD3 y lo pone en la tabla de nombres
+L 0x5AE1 titulo_colores          Un paso: tres filas de colores (0x5B5E) en la tabla de colores
+C 0x5AE7 fin de la animacion
+L 0x5AEC titulo_paso             24 pasos
+L 0x5AF7 titulo_tercio           Las tres franjas
+L 0x5B15 colores_fila            Ocho filas de 8 bytes de colores
+L 0x5B1B colores_fila_sigue      Una
+L 0x5B27 copia_bloque            B filas de C bytes de HL a la VRAM en DE, 32 bytes por fila
+L 0x5B2A copia_bloque_fila       Una fila
+L 0x5B3E copia_corta             Copia BC bytes a la VRAM
+B 0x4E49 =====  Suelos, huecos y cabinas  =====
+B 0x5268 =====  Dibujo del edificio  =====
+D 0x5398 0x53A8 tiles_roja         Los tiles de la puerta roja: 4 filas de dos, para cada lado
+D 0x5415 0x542D sotano_d           Para cada paso de la vista: direccion y filas del cable
+D 0x542D 0x5432 sotano_columna     La columna del ascensor del sotano de cada uno de los 5
+D 0x5500 0x55C9 filas_edificio     El edificio: el tipo de cada una de sus 201 filas (tiles en 0x71DF + 32 * tipo)
+B 0x568B =====  Titulo y demostraciones  =====
+D 0x58B1 0x5927 logotipo           Los tiles del logotipo ELEVATOR ACTION (7 filas)
+D 0x5927 0x593E texto_push         "PUSH 1PLAY START BUTTON"
+D 0x593E 0x5940 texto_or           "OR"
+D 0x5940 0x595B texto_taito        "ORIGINAL GAME :(c) TAITO 1983" (0x0F es la (c))
+D 0x595B 0x5977 texto_sega         "REPROGRAMMED GAME:(c)SEGA 1985"
+D 0x5977 0x5978 texto_2            "2" para la segunda linea de PUSH
+D 0x59F5 0x5AB5 demos              Los mandos grabados de las tres demostraciones: pares (mando, cuadros), 64 bytes cada una
+
+C 0x4E07 el bit dentro de la palabra
+C 0x4E09 por 2
+C 0x4E0D la mascara (0x4E29)
+C 0x4E11 D = el byte alto
+C 0x4E13 E = el bajo
+C 0x4E14 las lamparas (0xC032)
+C 0x4E18 el numero / 16...
+C 0x4E1B ...por 2
+C 0x4E20 su palabra
+C 0x4E22 el bit a cero...
+C 0x4E23 ...en el byte bajo
+C 0x4E26 y en el alto
+C 0x4E27 rota
+C 0x5877 0xC011: 0 un jugador, 2 dos
+C 0x587B el reloj a cero
+C 0x5884 fuera de la demostracion
+C 0x5889 (sobra: se vuelve a cargar)
+C 0x588C los puntos de los dos jugadores...
+C 0x5892 ...a cero
+C 0x5897 6 bytes
+C 0x589C 3 vidas
+C 0x58A2 la ronda 1
+C 0x58A5 y la del otro jugador
+C 0x58AA la vista arriba
+C 0x58AD y la del otro
+C 0x2A8E 0xFF: en ninguno...
+C 0x2A8F ...A = 0
+C 0x2A90 el numero
+C 0x2A91 por 13
+C 0x2A9C su (ix+3) (0xC260 + 3)
+C 0x2AA0 los bits del sentido
+C 0x2AA1 bits 2-3...
+C 0x2AA3 ...a 0-1
+C 0x2D10 a 0xC067
+C 0x2D14 la direccion de lectura
+C 0x2D19 tiempo para el VDP
+C 0x2D1B el tile de la izquierda
+C 0x2D20 el de la derecha
+C 0x2D27 mira a la izquierda?
+C 0x2D2B el de la izquierda
+C 0x2D2E el tile
+C 0x2D31 por 2
+C 0x2D32 en la tabla de propiedades
+C 0x2D36 su primer byte
+C 0x2C37 por encima de 0x50
+C 0x2C3B 0x50-0x61
+C 0x2C3F 0x62-0x6D
+C 0x2C43 0x6E-0x7F
+C 0x2C47 0x80-0x8B
+C 0x2C4B 0x8C-0x9D
+C 0x2C4F mas abajo
+C 0x2CE0 la Y
+C 0x2CE1 mas 0x23: la fila de debajo de los pies
+C 0x2CE3 a la fila
+C 0x2CE8 por 32
+C 0x2CEA mirando a la izquierda, +3
+C 0x2CF3 a la derecha, +4
+C 0x2CF8 mas la X
+C 0x2CF9 entre 8
+C 0x2CFE la columna
+C 0x2D01 fila * 32 + columna
+C 0x2D05 la tabla que se ve
+C 0x2D0C la otra
+C 0x2D0E sobre la tabla
+C 0x5174 las plantas por 8 pixeles
+C 0x5178 su Y
+C 0x517B mas lo que se mueve
+C 0x517E por debajo de la vista
+C 0x5182 por encima
+C 0x5184 la nueva Y
+C 0x518A el segundo sprite
+C 0x518E al centro del tile
+C 0x5190 en el ascensor
+C 0x5193 fuera de la cabina
+C 0x5197 8 a la derecha
+C 0x519F o a la izquierda
+C 0x51A1 la X
+C 0x51A5 mas 1...
+C 0x51A6 ...al multiplo de 4
+C 0x51A8 los dos sprites
+C 0x51AE sin decimales
+C 0x51B5 sin izquierda ni derecha
+C 0x51BD sin espera
+C 0x54DC guarda la cuenta
+C 0x54DD BC = la fila del edificio
+C 0x54DF en la tabla de filas
+C 0x54E3 su tipo
+C 0x54E6 por 32
+C 0x54EE en la tabla de tipos
+C 0x54EF 32 tiles
+C 0x54F1 al puerto 0xBE
+C 0x54F3 un tile
+C 0x54F5 tiempo para el VDP
+C 0x54F7 los 32
+C 0x54FB la fila siguiente
+C 0x54FC una menos
+C 0x54FD las 20
+C 0x5AF7 el paso
+C 0x5AFA en la tabla de colores del titulo
+C 0x5AFE la primera franja
+C 0x5B04 8 bytes mas
+C 0x5B08 la segunda
+C 0x5B12 la tercera
+C 0x5B15 DE con HL
+C 0x5B19 8 filas
+C 0x5B1C de 8 bytes
+C 0x5B23 las 8
+C 0x5B25 HL otra vez
+C 0x5B2B C bytes
+C 0x5B2D copiados
+C 0x5B31 32 bytes mas alla
+C 0x5B37 la siguiente fila
+C 0x5B38 las B filas
+C 0x5B3A recupera
+C 0x5B40 los copia
+C 0x578A el reloj: 3 bloques...
+C 0x5791 ...y 255 cuadros
+C 0x579B la demostracion anterior
+C 0x579C (bits 1-2)
+C 0x579E 1, 2, 3...
+C 0x57A2 ...y vuelta a 1
+C 0x57A5 a los bits 1-2
+C 0x57A6 bit 7: demostracion
+C 0x57AB cual?
+C 0x57B2 la segunda
+C 0x446A la Y
+C 0x446C a cero
+C 0x446E la X
+C 0x4470 el patron
+C 0x4472 el color
+C 0x4473 HL como estaba
+C 0x48BE /8
+C 0x48C0 par: la palabra
+C 0x48C5 en la tabla
+C 0x48C9 HL = la palabra
+C 0x5042 el tile de la cabeza
+C 0x5048 el techo de la cabina?
+C 0x504A no cabe
+C 0x504D aire?
+C 0x5051 el de mas abajo
+C 0x5057 el techo?
+C 0x505C aire?
+C 0x5060 sin izquierda ni derecha
+C 0x506A el tile de la cabeza
+C 0x5070 el suelo de la cabina?
+C 0x5075 aire?
+C 0x5079 el de abajo
+C 0x507F el suelo?
+C 0x5084 aire?
+C 0x5088 la planta y la vista
+C 0x508B al centro
+C 0x508E todos los ascensores esperan
+C 0x5091 dentro
+C 0x5095 sin salto
+C 0x509A los tiles de 0xC063
+C 0x50A0 hacia la derecha?
+C 0x50A6 la cuenta
+C 0x50AB a 0: a 32
+C 0x50B1 16 o mas...
+C 0x50B9 saltando dentro
+C 0x50BB el tile
+C 0x50BC pared?
+C 0x5458 sin filas
+C 0x545D la direccion de escritura
+C 0x5465 al puerto 0xBE
+C 0x5467 3 tiles
+C 0x5469 uno
+C 0x546D los 3
+C 0x5471 la fila siguiente
+C 0x5479 una menos
+C 0x547A todas
+C 0x547D debajo
+C 0x547F 32 bytes por fila
+C 0x5482 la direccion de lectura
+C 0x548A el tile
+C 0x548C cable vacio (0x8D)?
+C 0x548E no: se acabo
+C 0x5490 escritura
+C 0x549A cable con la cabina (0x8C)
+C 0x549E la fila de abajo
+C 0x54A3 la direccion
+C 0x54AA sin direccion
+C 0x54AB el cable
+C 0x55F4 el byte
+C 0x55F5 la cifra alta
+C 0x55FB no es cero
+C 0x55FD ya hubo una cifra?
+C 0x5601 cero a la izquierda: un espacio
+C 0x5605 un cero
+C 0x5606 en ASCII
+C 0x5608 C = 1: ya hay cifras
+C 0x560C la cifra baja
+C 0x560F no es cero
+C 0x5611 ya hubo?
+C 0x5615 espacio
+C 0x5619 cero
+C 0x561A en ASCII
+C 0x561C ya hay cifras
+C 0x5620 el byte anterior
+C 0x5621 los 3
+C 0x599E fuera de la partida
+C 0x59A3 0xC012-0xC25F a cero
+C 0x59B0 sin sonido
+C 0x59B3 la pantalla del titulo
+C 0x59B6 encendida
+C 0x59B9 a los rotulos
+C 0x22FC HL = IY
+C 0x22FD menos el primer hueco de enemigo
+C 0x2303 el desplazamiento...
+C 0x2304 ...entre 8
+C 0x2307 0-3
+C 0x4B2E el tipo
+C 0x4B30 por 8
+C 0x4B36 en la tabla
+C 0x4B3A (ix+0x16/0x17)
+C 0x4D16 cuantas quedan
+C 0x4D1D todas
+C 0x4D1E la siguiente
+C 0x4D25 hasta las 36
+C 0x4EA9 el borde
+C 0x4EAA tipo 3?
+C 0x4EAE el mando anterior
+C 0x4EB4 el de ahora
+C 0x4EB9 acaba de pulsar?
+C 0x4EBA no: nada
+C 0x4EBB a la cabina
+C 0x4EBF al centro
+C 0x4EC6 ya esperando
+C 0x4EC8 empieza a esperar
+C 0x4ECC 32 cuadros
+C 0x4ED1 sin espera
+C 0x4ED6 un cuadro menos
+C 0x4F42 a la altura del pecho, a la izquierda
+C 0x4F45 el suelo de la cabina?
+C 0x4F49 el techo de la planta?
+C 0x4F4D a la derecha
+C 0x4F58 lo que pisa
+C 0x4F5B el cable?
+C 0x4F5F el techo de la cabina?
+C 0x4F65 la X
+C 0x4F68 en el tile
+C 0x4F6A en el centro?
+C 0x4F6E sin suelo
+C 0x4F74 andando?
+C 0x4F7E sin animacion
+C 0x4F88 velocidad 0.5
+C 0x4F9A la Y del de abajo
+C 0x4F9E sin decimales
+C 0x4FA4 la X al tile...
+C 0x4FA6 ...mas 4
+C 0x4FB1 espera 1
+C 0x532D la fila en la vista
+C 0x5330 las filas que faltan arriba...
+C 0x5336 ...y las que se ven
+C 0x5338 desde la fila 2 de la tabla
+C 0x533E la fila en la vista
+C 0x5341 las filas que caben
+C 0x5345 la fila
+C 0x5346 desde la primera fila de la puerta
+C 0x47A1 un byte del que juega
+C 0x47A2 y del otro
+C 0x47A3 cambiados
+C 0x47A8 los 28
+C 0x486F en la tabla 0x487F
+C 0x4875 la primera puerta
+C 0x487A cuantas
+C 0x4BC5 la cuenta
+C 0x4BCC a los 10
+C 0x4BD0 la puerta en su sitio
+C 0x4BD6 tapado
+C 0x50BF sin izquierda ni derecha
+C 0x50C7 un pixel a la izquierda...
+C 0x50D1 ...o a la derecha
+C 0x50D6 el tile
+C 0x50D7 pared: sigue
+C 0x50DA quieto
+C 0x50E2 sin salto
+C 0x50E9 el tile
+C 0x50EA pared?
+C 0x50EE salto en la cabina
+C 0x50F8 dentro de la cabina?
+C 0x50FC dentro
+C 0x5101 fuera
+C 0x5106 lo que tiene delante
+C 0x5107 la cabina: nada
+C 0x510A aire
+C 0x510D la planta del ascensor
+C 0x5113 fuera
+C 0x5118 los tiles de 0xC063
+C 0x511B hacia la derecha?
+C 0x5127 dentro
+C 0x512B quieto: nada
+C 0x5133 el tile de los pies
+C 0x5137 algo: fuera de la cabina
+C 0x513C dos tiles
+C 0x5141 nada delante
+C 0x51D1 0xC08C a cero
+C 0x51D5 HL segun el lado
+C 0x51D8 C = 0
+C 0x51DA el tile
+C 0x51DC bits 0-2
+C 0x51E0 ya apuntado?
+C 0x51E6 el primero con algo
+C 0x51EB junta los bits
+C 0x51ED 4 bytes mas: la fila de abajo
+C 0x51F1 las B filas
+C 0x5673 tapado?
+C 0x5679 ya se pinta
+C 0x567F 4 filas
+C 0x5681 los tiles de la puerta
+C 0x5688 los 5
+C 0x4703 0xC04C-0xC09F...
+C 0x4709 ...a cero
+C 0x4710 el agente reaparece
+C 0x4DA9 entre 6
+C 0x4DAD una de mas
+C 0x4DAE en la tabla 0x4DBE
+C 0x4DB4 la primera lampara
+C 0x4DB8 se miran 8
+C 0x5831 guarda la cuenta
+C 0x5832 el estado
+C 0x5837 la tabla de estados
+C 0x583D la vuelta
+C 0x5841 al estado
+C 0x2BE4 el estado de la bala
+C 0x2BE6 vuela
+C 0x2BE8 la siguiente
+C 0x2BE9 las 3
+C 0x2BEB A = 0
+C 0x2BED A bit 0: alguna vuela
+C 0x3FDD uno mas
+C 0x3FDE menos 28
+C 0x3FE0 hasta llegar
+C 0x3FE2 el numero...
+C 0x3FE3 ...por 4
+C 0x3FE5 DE
+C 0x3FE9 E = 0
+C 0x3FEB L: la distancia
+C 0x3FED el primero
+C 0x3FEF uno mas
+C 0x3FF0 menos 28
+C 0x3FF4 el numero...
+C 0x3FF5 ...por 8
+C 0x3FF8 DE
+C 0x4867 una planta mas
+C 0x4868 menos 6
+C 0x486B una de mas
+C 0x486C por 2
+C 0x4DF1 la fila?
+C 0x4DF4 la siguiente lampara
+C 0x4DF7 las 36
+C 0x4DF9 ninguna
+C 0x4DFB el tercer byte
+C 0x4DFD C = su numero
+C 0x4DFE la X de la bala
+C 0x4E01 la izquierda
+C 0x4E05 la de la derecha
+C 0x5AB5 0xC092: el estado del titulo
+C 0x5AB9 bit 0: ya cargado?
+C 0x5ABC bit 1: acabado?
+C 0x5AC3 0xC095: la cuenta
+C 0x5AC7 los patrones del logotipo
+C 0x5ACA 24 tiles
+C 0x5ACD al tile 0xC8
+C 0x5AD6 la fila 9, columna 12
+C 0x5AD9 3 filas de 8
+C 0x2B97 la Y de la persona menos la del agente
+C 0x2B99 a la misma altura
+C 0x2B9C el agente mas arriba
+C 0x2B9F mas de 16 por debajo?
+C 0x2BA2 el agente mas abajo
+C 0x441B el siguiente sprite
+C 0x441C los 4
+C 0x441E un cuadro menos
+C 0x4425 los 32
+C 0x453B por 2
+C 0x453F los tiles de la cifra
+C 0x4545 el hueco
+C 0x454A la cifra baja
+C 0x454D en la columna 8
+C 0x1B92 su sitio
+C 0x1B96 el color
+C 0x1B9E 8 bytes
+C 0x1BA1 del mismo color
+C 0x1BA5 la siguiente
+C 0x1BA7 los 38
+C 0x1BAE su sitio
+C 0x1BB2 el color
+C 0x1BBA 8 bytes
+C 0x1BBD del mismo color
+C 0x1BC1 la siguiente
+C 0x1BC3 los 38
+C 0x1C6A su sitio
+C 0x1C78 8 bytes
+C 0x1C7B descomprimidos
+C 0x1C7F la entrada siguiente
+C 0x1C86 los 38
+C 0x1C91 su sitio
+C 0x1C9F 8 bytes
+C 0x1CA2 descomprimidos
+C 0x1CA6 la entrada siguiente
+C 0x1CAD los 38
+
+C 0x5AEF el paso de los colores
+C 0x5AF0 el siguiente
+C 0x5AF1 a los 24...
+C 0x5AF5 ...vuelta a 0
+
+B 0x3820 =====  Musica y efectos: datos del motor de sonido  =====
+D 0x3820 0x3928 son_81           Orden 0x81, la musica de la partida: 3 canales (9 bytes cada uno) y sus notas
+D 0x3928 0x396E son_82           Orden 0x82, la muerte del agente: 2 canales (9 bytes cada uno) y sus notas
+D 0x396E 0x39C8 son_83           Orden 0x83, la entrada en la azotea: 3 canales (9 bytes cada uno) y sus notas
+D 0x39C8 0x3A18 son_84           Orden 0x84, GAME OVER: 2 canales (9 bytes cada uno) y sus notas
+D 0x3A18 0x3A72 son_85           Orden 0x85, el aviso de tiempo: 2 canales (9 bytes cada uno) y sus notas
+D 0x3A72 0x3A8D son_86           Orden 0x86, la puerta: 2 canales (9 bytes cada uno) y sus notas
+D 0x3A8D 0x3AB8 son_87           Orden 0x87, el disparo: 1 canal (9 bytes cada uno) y sus notas
+D 0x3AB8 0x3AC8 son_89           Orden 0x89, la bala choca: 1 canal (9 bytes cada uno) y sus notas
+D 0x3AC8 0x3ADB son_8A           Orden 0x8A, el impacto: 1 canal (9 bytes cada uno) y sus notas
+D 0x3ADB 0x3AF2 son_8B           Orden 0x8B, el salto: 1 canal (9 bytes cada uno) y sus notas
+D 0x3AF2 0x3B1B son_8C           Orden 0x8C, el golpe: 2 canales (9 bytes cada uno) y sus notas
+D 0x3B1B 0x3B28 son_8D           Orden 0x8D, los pasos: 1 canal (9 bytes cada uno) y sus notas
+D 0x3B28 0x3B51 son_8E           Orden 0x8E, el agente cae por el hueco: 2 canales (9 bytes cada uno) y sus notas
+D 0x3B51 0x3B5E son_90           Orden 0x90, el ascensor: 1 canal (9 bytes cada uno) y sus notas
+D 0x3B5E 0x3B71 son_8F           Orden 0x8F, pasado el tiempo (con las notas de 0x85): 2 canales (9 bytes cada uno) y sus notas
+D 0x3B71 0x3B84 son_92           Orden 0x92, la escalera de subida: 1 canal (9 bytes cada uno) y sus notas
+D 0x3B84 0x3B97 son_93           Orden 0x93, la escalera de bajada: 1 canal (9 bytes cada uno) y sus notas
+D 0x3B97 0x3BC3 son_94           Orden 0x94, el agente aplastado: 2 canales (9 bytes cada uno) y sus notas
+D 0x3BC3 0x3C00 son_95           Orden 0x95, un enemigo aplastado: 2 canales (9 bytes cada uno) y sus notas
+D 0x3C00 0x3C17 son_96           Orden 0x96, un enemigo muere: 2 canales (9 bytes cada uno) y sus notas
+D 0x3C17 0x3C25 son_97           Orden 0x97, la lampara a media caida: 1 canal (9 bytes cada uno) y sus notas
+D 0x3C25 0x3C6E son_98           Orden 0x98, la lampara llega al suelo: 2 canales (9 bytes cada uno) y sus notas
+D 0x3C6E 0x3C8C son_99           Orden 0x99, el documento: 2 canales (9 bytes cada uno) y sus notas
+D 0x3C8C 0x3CA8 son_9B           Orden 0x9B, de vuelta a las puertas: 2 canales (9 bytes cada uno) y sus notas
+D 0x3CA8 0x3CBE son_9C           Orden 0x9C, la llegada a la puerta: 2 canales (9 bytes cada uno) y sus notas
+D 0x3CBE 0x3CD8 son_9A           Orden 0x9A, la bonificacion: 1 canal (9 bytes cada uno) y sus notas
+D 0x3CD8 0x3DFB son_9D           Orden 0x9D, el coche: 3 canales (9 bytes cada uno) y sus notas
+D 0x3DFB 0x3EA2 son_91           Orden 0x91, el titulo: 3 canales (9 bytes cada uno) y sus notas
+D 0x3EA2 0x3EB4 env_volumen        Las 9 envolventes de volumen (orden 0xE4)
+D 0x3EB4 0x3EF6 env_volumen_d      Pasos de las envolventes de volumen: un nibble por paso (0 vuelve, 1 se queda, 2 acaba)
+D 0x3EF6 0x3EFC env_tono           Las 3 envolventes de tono (orden 0xED)
+D 0x3EFC 0x3F0E env_tono_d         Pasos de las envolventes de tono
+D 0x278A 0x27A5 sin_uso_regla      CODIGO SIN USO (27 bytes): una regla de enemigo (mira la postura, lado_agente y mueve_agente) que ninguna tanda llama. El "jr" de 0x2788 la salta y no hay call, jp ni puntero con 0x278A
+D 0x29E2 0x29E7 sin_uso_cabina     CODIGO SIN USO (5 bytes): "cp 0x42 / ret nz / jr 0x29A5". En 0x29E0 el programador puso "jr" donde las reglas hermanas (0x29C6) llevan "jr z": la regla 0x29CD salta siempre a 0x299F y estos bytes no se ejecutan nunca
+B 0x5B46 =====  Graficos  =====
+D 0x5B46 0x5B5E titulo_nombres     El logotipo grande del titulo: 3 filas de 8 tiles (0xC8-0xDF)
+D 0x5B5E 0x5B8E titulo_ciclo       Los colores que corren por el logotipo del titulo, 24 pasos de ida y vuelta
+D 0x5B8E 0x5C4E titulo_patrones    Los patrones de los 24 tiles del logotipo (0xC0 bytes a 0x0E40, el tile 0xC8)
+D 0x5C4E 0x6000 relleno_5C4E       Un 0x00 que nadie lee y relleno con 0xFF hasta 0x6000
+D 0x6000 0x645C pat_titulo         Patrones del titulo, comprimidos (2.048 bytes, el bit 7 de cada cuenta dice si son literales)
+D 0x645C 0x69C0 pat_partida        Patrones de la partida, comprimidos (2.048 bytes)
+D 0x69C0 0x6ED2 sprites            Los 64 patrones de sprite de 16x16, comprimidos (2.048 bytes a 0x1800)
+D 0x6ED2 0x6F12 col_titulo         Colores del titulo, comprimidos (2.048 bytes)
+D 0x6F12 0x719F col_partida        Colores de la partida, comprimidos (2.048 bytes)
+D 0x719F 0x71DF pie_pantalla_d     Las dos filas del pie del marcador (64 tiles)
+D 0x71DF 0x7EBF tipos_fila         Los 103 tipos de fila del edificio: 32 tiles cada uno (0x5500 dice que tipo lleva cada fila)
+D 0x7EBF 0x8000 relleno_7EBF       Un 0x00 que nadie lee y relleno con 0xFF hasta el final del cartucho
